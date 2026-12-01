@@ -103,6 +103,17 @@ input[type=range]{width:100%;accent-color:var(--navy);height:38px;cursor:pointer
 .matchcard.sel{background:#FFF6DA;border-color:var(--gold)}
 .matchcard.gone{visibility:hidden}
 @media (max-width:480px){.matchgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#lockGate{position:fixed;inset:0;z-index:99999;background:#0b3d66;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;font-family:inherit}
+#lockGate .box{max-width:340px;width:100%;text-align:center}
+#lockGate img{width:96px;height:96px;border-radius:22%;object-fit:cover;border:3px solid #ffc21f;margin-bottom:10px}
+#lockGate h2{margin:6px 0;font-size:24px;color:#fff}
+#lockGate p{font-size:17px;line-height:1.7;color:#dcebf7}
+#lockGate input{width:100%;box-sizing:border-box;font-size:22px;text-align:center;padding:12px;border-radius:12px;border:2px solid #ffc21f;margin:10px 0;letter-spacing:4px}
+#lockGate button{width:100%;font-size:19px;font-weight:bold;padding:12px;border-radius:12px;border:0;background:#ffc21f;color:#0b3d66;cursor:pointer;margin-top:6px}
+#lockGate .err{color:#ffd7c2;min-height:24px;font-size:16px}
+#lockGate .link{background:none;color:#ffe9a8;font-size:15px;font-weight:normal;text-decoration:underline;margin-top:14px}
+#lockGate label{display:flex;gap:8px;align-items:center;justify-content:center;font-size:16px;margin-top:8px;color:#fff}
+#lockGate label input{width:auto;margin:0;letter-spacing:0}
 </style>
 </head>
 <body>
@@ -1745,6 +1756,71 @@ if(appEl && window.MutationObserver){
 try{ espSlimHome(); }catch(e){}
 })();
 </script>
-
+<div id="lockGate" style="display:none">
+  <div class="box">
+    <img src="./icons/icon-192.png" alt="إنجليزي تخصصي">
+    <h2 id="lockTitle">تطبيقك مقفول يا عبدالمنعم 🔒</h2>
+    <p id="lockMsg">اكتب كلمة السر بتاعتك عشان تفتح إنجليزي تخصصي.</p>
+    <input id="lockPin" type="password" inputmode="numeric" autocomplete="off" placeholder="كلمة السر">
+    <input id="lockPin2" type="password" inputmode="numeric" autocomplete="off" placeholder="اكتبها تاني للتأكيد" style="display:none">
+    <div class="err" id="lockErr"></div>
+    <button type="button" id="lockBtn">افتح التطبيق</button>
+    <label id="lockRememberWrap"><input type="checkbox" id="lockRemember" checked> فكّر الجهاز ده</label>
+    <button type="button" class="link" id="lockForgot" style="display:none">نسيت كلمة السر؟ إعادة تعيين التطبيق</button>
+  </div>
+</div>
+<script>
+/* ===== v14: بوابة كلمة سر المالك — مفاتيح مستقلة، لا تلمس بيانات التعلّم ===== */
+(function(){
+  var HKEY='esp_lock_hash_v1', UKEY='esp_lock_unlocked_v1';
+  var gate=document.getElementById('lockGate');
+  function sha(t){ if(window.crypto&&crypto.subtle&&crypto.subtle.digest){ return crypto.subtle.digest('SHA-256',new TextEncoder().encode('esp:'+t)).then(function(b){ return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join(''); }); } var h=0; for(var i=0;i<t.length;i++){ h=(h*31 + t.charCodeAt(i))>>>0; } return Promise.resolve('w'+h); }
+  function unlocked(){ gate.style.display='none'; document.body.style.overflow=''; }
+  function lock(mode){
+    gate.style.display='flex'; document.body.style.overflow='hidden';
+    var pin=document.getElementById('lockPin'), pin2=document.getElementById('lockPin2'),
+        btn=document.getElementById('lockBtn'), err=document.getElementById('lockErr'),
+        title=document.getElementById('lockTitle'), msg=document.getElementById('lockMsg'),
+        forgot=document.getElementById('lockForgot');
+    pin.value=''; pin2.value=''; err.textContent='';
+    if(mode==='setup'){
+      title.textContent='أهلًا بيك في إنجليزي تخصصي يا عبدالمنعم 👋';
+      msg.textContent='أول مرة بس: اختر كلمة سر (أرقام) تقفل بيها التطبيق — انت اللي بتختارها، ومحدش غيرك يعرفها.';
+      pin2.style.display='block'; forgot.style.display='none'; btn.textContent='احفظ وافتح التطبيق';
+    } else {
+      title.textContent='تطبيقك مقفول يا عبدالمنعم 🔒';
+      msg.textContent='اكتب كلمة السر بتاعتك عشان تفتح إنجليزي تخصصي.';
+      pin2.style.display='none'; forgot.style.display='inline-block'; btn.textContent='افتح التطبيق';
+    }
+    btn.onclick=function(){
+      var v=pin.value.trim();
+      if(v.length<4){ err.textContent='كلمة السر لازم تكون ٤ أرقام على الأقل.'; return; }
+      if(mode==='setup'){
+        if(v!==pin2.value.trim()){ err.textContent='الكلمتين مش زي بعض — اكتبهم تاني.'; return; }
+        sha(v).then(function(h){ try{ localStorage.setItem(HKEY,h); localStorage.setItem(UKEY,'1'); }catch(e){} unlocked(); });
+      } else {
+        sha(v).then(function(h){
+          var saved=null; try{ saved=localStorage.getItem(HKEY); }catch(e){}
+          if(h===saved){
+            try{ if(document.getElementById('lockRemember').checked){ localStorage.setItem(UKEY,'1'); } else { localStorage.removeItem(UKEY); sessionStorage.setItem(UKEY,'1'); } }catch(e){}
+            unlocked();
+          } else { err.textContent='كلمة السر مش صح — حاول تاني.'; }
+        });
+      }
+    };
+    forgot.onclick=function(){
+      if(confirm('⚠️ إعادة التعيين هتمسح كلمة السر وكل تقدّمك في التعلّم المحفوظ على الجهاز ده (مستواك وكلماتك وسلسلتك ونتائجك) — ومش هيتستعاد. متأكد؟')){
+        try{ localStorage.clear(); sessionStorage.clear(); }catch(e){}
+        location.reload();
+      }
+    };
+    pin.onkeydown=function(e){ if(e.key==='Enter'){ btn.click(); } };
+  }
+  var has=false, un=false;
+  try{ has=!!localStorage.getItem(HKEY); un=(localStorage.getItem(UKEY)==='1')||(sessionStorage.getItem(UKEY)==='1'); }catch(e){}
+  if(!has){ lock('setup'); }
+  else if(!un){ lock('enter'); }
+})();
+</script>
 </body>
 </html>
