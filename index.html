@@ -1920,6 +1920,71 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(255,194,31,.55);b
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 </style>
+<style>
+/* esp4 — طبقة التجربة v16: لحظة بطل + رفيق + مسرح مسار/جلسة/فيدباك/ملخص.
+   طبقة لاحقة في التتالي فوق esp3 — CSS تجريبي فقط، لا يغيّر بنية ولا نصًّا. */
+
+/* ١) لحظة البطل — بطاقة التحية تصبح بطاقة بطل كحلية بلمعة ذهبية */
+.greetcard{position:relative;overflow:hidden;background:radial-gradient(430px 210px at 88% -30%,rgba(255,194,31,.45),rgba(255,194,31,0) 62%),linear-gradient(160deg,#0E4A7A,#0B3D66);border-color:#0B3D66;color:#fff;box-shadow:0 18px 34px -18px rgba(11,61,102,.55)}
+.greetcard .gt{color:#fff}
+.greetcard .uichip{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.greetcard::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.13) 48%,transparent 64%);transform:translateX(-130%);animation:esp4shine 7.5s ease-in-out infinite;pointer-events:none}
+@keyframes esp4shine{0%,55%{transform:translateX(-130%)}88%,100%{transform:translateX(130%)}}
+
+/* زر الإجراء الأول — ذهبي متدرّج نابض بهدوء (خصوصية أعلى من قاعدة أزرار esp3 العامة) */
+#app button.uicta{background:linear-gradient(180deg,#FFD34D,#FFC21F);color:#0B3D66;animation:esp4cta 2.8s ease-in-out infinite}
+#app button.uicta small{color:#0B3D66;opacity:.78}
+@keyframes esp4cta{0%,100%{box-shadow:0 12px 26px -10px rgba(244,180,0,.60),0 0 0 0 rgba(255,194,31,.45)}50%{box-shadow:0 12px 26px -10px rgba(244,180,0,.60),0 0 0 13px rgba(255,194,31,0)}}
+
+/* ٢) بطاقة الرفيق */
+.esp4coach{display:flex;gap:14px;align-items:center}
+.esp4coach .e4owl{flex:none;width:66px;height:66px;border-radius:50%;background:linear-gradient(160deg,#FFF3C4,#FFE082);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px #E3B505,0 6px 14px -6px rgba(166,124,0,.5)}
+.esp4coach .e4who{font-size:15px;color:#A67C00;font-weight:bold;margin:0 0 2px}
+.esp4coach .e4line{margin:0;font-size:19px;line-height:1.55}
+
+/* ٣) مسرح المسار — امتلاء الخط + نبض العقدة الحالية + دخول المنجزة */
+/* إصلاح تباين سابق: قاعدة أزرار esp3 العامة كانت تدهن بطاقة العقدة الحالية بالكحلي فوق نصّها الكحلي — تُستعاد خلفيتها الفاتحة المقصودة */
+#app button.tpnode.cur{background:#EAF2F8}
+.tpath .esp4fill{position:absolute;top:30px;right:20px;width:5px;border-radius:3px;background:linear-gradient(180deg,#1E7D46,#FFC21F);transition:height .8s ease;z-index:0}
+.tpath .tpdot{position:relative;z-index:1}
+.tpnode.cur .tpdot{width:54px;height:54px;font-size:23px;animation:esp4node 2.2s ease-in-out infinite}
+@keyframes esp4node{0%,100%{box-shadow:0 0 0 0 rgba(255,194,31,.55)}50%{box-shadow:0 0 0 11px rgba(255,194,31,0)}}
+.tpnode.done .tpdot{animation:esp4pop .45s ease both}
+@keyframes esp4pop{from{transform:scale(.35);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* ٤) شريط تقدم الجلسة */
+#esp4Prog{position:sticky;top:6px;z-index:40;background:rgba(11,61,102,.97);color:#fff;border-radius:14px;padding:9px 14px 11px;margin:0 0 10px;box-shadow:0 10px 22px -12px rgba(11,61,102,.7)}
+#esp4Prog .e4p-top{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:bold;margin-bottom:7px}
+#esp4Prog .e4p-track{height:10px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}
+#esp4Prog .e4p-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#FFC21F,#FFD34D);transition:width .5s ease;width:0}
+
+/* إصلاح تباين سابق (من نفس عائلة عقدة المسار): قاعدة أزرار esp3 العامة دهنت أزرار الخيارات
+   والأزرار الكبيرة بالكحلي فوق نصوصها الداكنة — تُستعاد تصاميمها الأصلية المقصودة */
+#app .opt{background:#fff}
+#app .opt.sel-ok{background:#E4F4E9}
+#app .opt.sel-bad{background:#FDECEA}
+#app button.big{background:linear-gradient(180deg,#FFD34D,#FFC21F);color:#0B3D66}
+
+/* ٥) مسرح التغذية الراجعة */
+.fb{animation:esp4fb .38s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes esp4fb{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.opt.sel-ok{animation:esp4ok .55s ease}
+@keyframes esp4ok{0%{box-shadow:0 0 0 0 rgba(30,125,70,.50)}100%{box-shadow:0 0 0 14px rgba(30,125,70,0)}}
+.opt.sel-bad{animation:esp4bad .4s ease}
+@keyframes esp4bad{0%,100%{transform:none}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+
+/* ٦) ميدالية ملخص الجلسة */
+.esp4medal{width:124px;margin:2px auto 8px;text-align:center;animation:esp4medalIn .5s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes esp4medalIn{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+.esp4medal .e4m-ring{transition:stroke-dashoffset 1s ease .2s}
+.esp4medal .e4m-num{font-size:31px;font-weight:800;fill:#0B3D66}
+.esp4medal .e4m-lab{font-size:13.5px;fill:#5A6B7A}
+
+/* دخول البطاقات عند تركيب الشاشات */
+#app .card:not(.esp3goal){animation:esp4card .3s ease both}
+@keyframes esp4card{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+</style>
 <script>
 /* ============================================================
    esp3 — طبقة التحديث v15 (2026-12): أيقونات SVG + هدف XP يومي
@@ -2087,6 +2152,185 @@ if(appEl && window.MutationObserver){
     pend=setTimeout(function(){ pend=null; try{ iconsAll(); }catch(e){} try{ goalInject(); }catch(e){} try{ heatInject(); }catch(e){} },240);
   });
   mo.observe(appEl,{childList:true,subtree:true});
+}
+})();
+
+</script>
+<script>
+/* ============================================================
+   esp4 — طبقة التجربة v16 (2026-12): لحظة بطل + بطاقة رفيق +
+   مسرح مسار + شريط تقدم جلسة موحّد + ميدالية ملخص.
+   طبقة إضافية فقط: مفتاح جديد esp4_seen وحده — لا يُعاد تشكيل
+   أي مفتاح من مفاتيح esp2 أو esp3 أبدًا، وقفل الرقم السري لا يُلمس،
+   وكل قراءاتها لحالات المشغّلات القائمة قراءة فقط.
+   ============================================================ */
+(function(){
+'use strict';
+var K_SEEN='esp4_seen';
+function load(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+function save(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function reduced(){ try{ return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
+function svgFor(id,cls){ return '<svg class="ic '+(cls||'ic-s')+'" aria-hidden="true"><use href="#'+id+'"></use></svg>'; }
+
+/* ---------- شريط تقدم الجلسة الموحّد ---------- */
+var progSig='';
+function playerState(){
+  try{
+    if(window.fsPlayState && document.getElementById('fsPlayOpts'))
+      return {label:'لعبة المعنى', cur:window.fsPlayState.qi+1, total:window.fsPlayState.qs.length, answered:false};
+    if(typeof chState!=='undefined' && chState && document.getElementById('chOpts'))
+      return {label:'تحدي الاستماع', cur:chState.i+1, total:chState.items.length, answered:false};
+    if(typeof compState!=='undefined' && compState && document.getElementById('compOpts'))
+      return {label:'فهم سمعي', cur:compState.qi+1, total:compState.qs.length, answered:false};
+    if(typeof examState!=='undefined' && examState && (document.getElementById('exOpts')||document.getElementById('exChips')))
+      return {label:'اختبار العبور', cur:examState.i+1, total:examState.qs.length, answered:false};
+    if(typeof grState!=='undefined' && grState && document.getElementById('grDone'))
+      return {label:'درس القواعد', cur:Object.keys(grState.ans).length, total:grState.g.practice.length, answered:true};
+  }catch(e){}
+  return null;
+}
+function progPaint(){
+  var app=document.getElementById('app'); if(!app) return;
+  var st=playerState();
+  var bar=document.getElementById('esp4Prog');
+  if(!st){ if(bar) bar.remove(); progSig=''; return; }
+  var pct= st.answered? Math.round(100*st.cur/st.total) : Math.round(100*(st.cur-1)/st.total);
+  var txt= st.answered? ('أجبت عن '+st.cur+' من '+st.total) : ('السؤال '+st.cur+' من '+st.total);
+  var sig=st.label+'|'+txt+'|'+pct;
+  if(bar && progSig===sig) return;
+  progSig=sig;
+  if(!bar){
+    bar=document.createElement('div'); bar.id='esp4Prog';
+    bar.innerHTML='<div class="e4p-top"><span class="e4p-name"></span><span class="e4p-count"></span></div><div class="e4p-track"><div class="e4p-fill"></div></div>';
+    app.insertBefore(bar, app.firstChild);
+  }
+  bar.querySelector('.e4p-name').textContent=st.label;
+  bar.querySelector('.e4p-count').textContent=txt;
+  bar.querySelector('.e4p-fill').style.width=pct+'%';
+}
+
+/* ---------- مسرح المسار: امتلاء الخط + أيقونات العقد ---------- */
+function pathPaint(){
+  var paths=document.querySelectorAll('.tpath');
+  for(var p=0;p<paths.length;p++){
+    var tp=paths[p], nodes=tp.querySelectorAll('.tpnode');
+    if(!nodes.length) continue;
+    var doneIdx=-1, i, n, dot;
+    for(i=0;i<nodes.length;i++){
+      n=nodes[i];
+      if(n.classList.contains('done')) doneIdx=i;
+      dot=n.querySelector('.tpdot');
+      if(dot){
+        var t=dot.textContent.trim();
+        if(t==='📍') dot.innerHTML=svgFor('i-target','ic-s');
+        else if(t==='🔒') dot.innerHTML=svgFor('i-lock','ic-s');
+        if(n.classList.contains('done')) dot.style.animationDelay=(i*0.07)+'s';
+      }
+    }
+    var sig=nodes.length+':'+doneIdx;
+    if(tp.dataset.e4sig===sig) continue;
+    tp.dataset.e4sig=sig;
+    var fill=tp.querySelector('.esp4fill');
+    if(!fill){ fill=document.createElement('div'); fill.className='esp4fill'; tp.insertBefore(fill, tp.firstChild); }
+    if(doneIdx<0){ fill.style.height='0px'; continue; }
+    var dEl=nodes[doneIdx].querySelector('.tpdot');
+    if(!dEl){ fill.style.height='0px'; continue; }
+    var tr=tp.getBoundingClientRect(), dr=dEl.getBoundingClientRect();
+    var centre=(dr.top-tr.top)+dr.height/2;
+    fill.style.height=Math.max(0,Math.round(centre-30))+'px';
+  }
+}
+
+/* ---------- الرفيق: حضور يخاطبك من أرقامك ---------- */
+var OWL='<svg width="54" height="54" viewBox="0 0 64 64" aria-hidden="true">'
++'<path d="M15 13 L25 19 L13 25 Z" fill="#0B3D66"/><path d="M49 13 L39 19 L51 25 Z" fill="#0B3D66"/>'
++'<ellipse cx="32" cy="37" rx="20" ry="22" fill="#0B3D66"/>'
++'<ellipse cx="12.5" cy="41" rx="5" ry="11" fill="#0E4A7A" transform="rotate(14 12.5 41)"/>'
++'<ellipse cx="51.5" cy="41" rx="5" ry="11" fill="#0E4A7A" transform="rotate(-14 51.5 41)"/>'
++'<ellipse cx="32" cy="45" rx="12" ry="12.5" fill="#FFE9A8"/>'
++'<circle cx="24" cy="29" r="7.6" fill="#fff"/><circle cx="40" cy="29" r="7.6" fill="#fff"/>'
++'<circle cx="24" cy="30" r="3.6" fill="#0B3D66"/><circle cx="40" cy="30" r="3.6" fill="#0B3D66"/>'
++'<circle cx="25.3" cy="28.5" r="1.2" fill="#fff"/><circle cx="41.3" cy="28.5" r="1.2" fill="#fff"/>'
++'<path d="M27.5 36.5 L36.5 36.5 L32 42.5 Z" fill="#FFC21F"/></svg>';
+var BANK=[
+  'أهلًا بعودتك. سلسلتك {s} يوم — كل يوم تعود فيه هو الدرس الحقيقي.',
+  'التقدّم البطيء الثابت يهزم الحماس المتقطّع. خطوة اليوم تكفي.',
+  'كلماتك المحفوظة تنمو معك — افتح درس اليوم وخلِّ العدّاد يتحرّك.',
+  'أقوى ما في رحلتك أنها يومية: قليلٌ دائم خيرٌ من كثيرٍ منقطع.',
+  'مستواك يُبنى جلسةً فوق جلسة. اجعل جلسة اليوم هي الأقرب إلى قلبك.',
+  'راجع هدف اليوم في البطاقة بالأعلى — بلوغه قبل نهاية اليوم عادةُ الأبطال.'
+];
+var MILES=[7,14,30,60,90,100,150,200,365];
+function coachPaint(){
+  var app=document.getElementById('app'); if(!app) return;
+  var greet=app.querySelector('.greetcard'); if(!greet) return;
+  if(document.getElementById('esp4Coach')) return;
+  var st=0; try{ st=streak(); }catch(e){}
+  var due=0; try{ due=srsDue().length; }catch(e){}
+  var line=null, celeb=false;
+  if(MILES.indexOf(st)>=0){
+    var seen=load(K_SEEN,{});
+    if(seen.streakCeleb!==st){
+      seen.streakCeleb=st; save(K_SEEN,seen); celeb=true;
+      line='سلسلتك وصلت '+st+' يومًا — رقمٌ لا يصله إلا الجادّون. يومك يبني فوق يومك، وأنا شاهد.';
+    }
+  }
+  if(!line && due>0)
+    line='عندك '+due+' عنصرًا مستحقًّا للمراجعة اليوم — عشر دقائق مراجعة تثبّت ما بنيته أكثر من درس جديد.';
+  if(!line){
+    var now=new Date(), doy=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);
+    line=BANK[doy%BANK.length].replace('{s}', st);
+  }
+  var card=document.createElement('div');
+  card.className='card esp4coach'; card.id='esp4Coach';
+  card.innerHTML='<div class="e4owl">'+OWL+'</div><div><p class="e4who">رفيقك في الرحلة</p><p class="e4line"></p></div>';
+  card.querySelector('.e4line').textContent=line;
+  greet.parentNode.insertBefore(card, greet.nextSibling);
+  if(celeb && !reduced() && typeof confetti==='function'){ try{ confetti(); }catch(e){} }
+}
+
+/* ---------- ميدالية ملخص الجلسة ---------- */
+function summaryPaint(){
+  var app=document.getElementById('app'); if(!app) return;
+  var cands=app.querySelectorAll('.center');
+  for(var k=0;k<cands.length;k++){
+    var c=cands[k];
+    if(c.dataset.e4medal) continue;
+    var big=null;
+    for(var i=0;i<c.children.length;i++){
+      var fs=parseFloat((c.children[i].style&&c.children[i].style.fontSize)||'0');
+      if(fs>=48){ big=c.children[i]; break; }
+    }
+    if(!big) continue;
+    var txt=c.textContent||'', pct=null;
+    var m=txt.match(/(\d+)\s*من\s*(\d+)/)||txt.match(/(\d+)\s*\/\s*(\d+)/);
+    if(m){ var a=+m[1], b=+m[2]; if(b>0) pct=Math.round(100*a/b); }
+    if(pct===null){ var m2=txt.match(/(\d+)\s*٪/); if(m2) pct=+m2[1]; }
+    if(pct===null||pct<0||pct>100) continue;
+    c.dataset.e4medal='1';
+    var C=2*Math.PI*52, off=C*(1-pct/100);
+    var medal=document.createElement('div'); medal.className='esp4medal';
+    medal.innerHTML='<svg width="124" height="124" viewBox="0 0 124 124">'
+      +'<circle cx="62" cy="62" r="52" fill="none" stroke="#E8EFF4" stroke-width="11"/>'
+      +'<circle class="e4m-ring" cx="62" cy="62" r="52" fill="none" stroke="'+(pct>=70?'#1E7D46':'#E8A100')+'" stroke-width="11" stroke-linecap="round" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+C.toFixed(1)+'" transform="rotate(-90 62 62)"/>'
+      +'<text class="e4m-num" x="62" y="67" text-anchor="middle">'+pct+'٪</text>'
+      +'<text class="e4m-lab" x="62" y="88" text-anchor="middle">نتيجتك</text></svg>';
+    c.insertBefore(medal, big);
+    var ring=medal.querySelector('.e4m-ring');
+    (function(r,o){ requestAnimationFrame(function(){ requestAnimationFrame(function(){ r.style.strokeDashoffset=o; }); }); })(ring, off.toFixed(1));
+  }
+}
+
+/* ---------- الربط ---------- */
+function runAll(){ try{ progPaint(); }catch(e){} try{ pathPaint(); }catch(e){} try{ coachPaint(); }catch(e){} try{ summaryPaint(); }catch(e){} }
+setTimeout(runAll,650); setTimeout(runAll,1900);
+var appEl4=document.getElementById('app'), pend4=null;
+if(appEl4 && window.MutationObserver){
+  var mo4=new MutationObserver(function(){
+    if(pend4) return;
+    pend4=setTimeout(function(){ pend4=null; runAll(); },220);
+  });
+  mo4.observe(appEl4,{childList:true,subtree:true});
 }
 })();
 
