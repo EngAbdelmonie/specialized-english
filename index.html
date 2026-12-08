@@ -2398,5 +2398,23 @@ if(appEl4 && window.MutationObserver){
 })();
 
 </script>
+<style>
+/* ===== v21: إصلاح تباين شامل — قاعدة esp3 العامة (button:not(.alt):not(.ghost) بالكحلي)
+   كانت تدهن كل زرّ فاتح الخلفية مقصودًا بالكحلي فوق نصّه الداكن فتصبح الكتابة غير مقروءة
+   (صفوف «كلماتي وتقدّمي» في الرئيسية، صفوف قائمة «المزيد»، رقائق بناء الجمل، بطاقات المطابقة،
+   عقد المسار غير الحالية). تُستعاد هنا التصاميم الأصلية المقصودة بخصوصية أعلى (#app + عنصر + صنف). */
+#app button.statrow{background:#fff;color:#16283A}
+#app button.statrow b{color:#0B3D66}
+#app button.statrow .arr{color:#0B3D66}
+#app button.menurow{background:#fff;color:#16283A}
+#app button.menurow small{color:#5A6B7A}
+#app button.menurow .arr{color:#0B3D66}
+#app button.chip{background:#EEF4F8;color:#0B3D66}
+#app button.chipbtn{background:#fff;color:#0B3D66}
+#app button.matchcard{background:#fff;color:#16283A}
+#app button.matchcard.sel{background:#FFF6DA}
+#app button.tpnode{background:transparent}
+#app button.tpnode.cur{background:#EAF2F8}
+</style>
 </body>
 </html>
