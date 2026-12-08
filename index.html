@@ -1238,7 +1238,8 @@ window.goMore=function(){
     +menuRow('🔑','إعداد مفتاح Gemini','للحوار المفتوح والصوت الطبيعي','goAiSetup()')
     +menuRow('🔄','تحديث التطبيق','لأحدث نسخة — تقدّمك محفوظ','espDoUpdate()')
     +menuRow('🔁','تصدير / استيراد تقدّمي','بين أجهزتك','goSync()')
-    +menuRow('🔒','تغيير كلمة السر','كلمة سر هذا الجهاز فقط','goChangePasscode()');
+    +menuRow('🔒','تغيير كلمة السر','كلمة سر هذا الجهاز فقط','goChangePasscode()')
+    +menuRow('🔐','قفل الآن','اقفل التطبيق فورًا وارجع لشاشة كلمة السر','espLockNow()');
   uiSetTab('more'); window.scrollTo(0,0);
 };
 window.goVoiceScreen=function(){
@@ -1775,11 +1776,61 @@ try{ espSlimHome(); }catch(e){}
   </div>
 </div>
 <script>
-/* ===== v14: بوابة كلمة سر المالك — مفاتيح مستقلة، لا تلمس بيانات التعلّم ===== */
+/* ===== v23 (أصلها v14): بوابة كلمة سر المالك — تشفير قوي PBKDF2 (v2) مع ترحيل تلقائي من v1، مفاتيح مستقلة لا تلمس بيانات التعلّم ===== */
 (function(){
-  var HKEY='esp_lock_hash_v1', UKEY='esp_lock_unlocked_v1', AKEY='esp_lock_attempts_v1', WKEY='esp_lock_wait_until_v1';
+  var HKEY='esp_lock_hash_v1', V2KEY='esp_lock_v2', UKEY='esp_lock_unlocked_v1',
+      GKEY='esp_lock_guard_v1', AKEY='esp_lock_attempts_v1', WKEY='esp_lock_wait_until_v1',
+      ITER=120000;
   var gate=document.getElementById('lockGate');
   function sha(t){ if(window.crypto&&crypto.subtle&&crypto.subtle.digest){ return crypto.subtle.digest('SHA-256',new TextEncoder().encode('esp:'+t)).then(function(b){ return Array.prototype.map.call(new Uint8Array(b),function(x){return ('0'+x.toString(16)).slice(-2)}).join(''); }); } var h=0; for(var i=0;i<t.length;i++){ h=(h*31 + t.charCodeAt(i))>>>0; } return Promise.resolve('w'+h); }
+  function subtleOk(){ return !!(window.crypto&&crypto.subtle&&crypto.subtle.importKey&&crypto.subtle.deriveBits&&crypto.getRandomValues); }
+  function b64(a){ var s=''; for(var i=0;i<a.length;i++){ s+=String.fromCharCode(a[i]); } return btoa(s); }
+  function unb64(str){ try{ var s=atob(str), a=new Uint8Array(s.length); for(var i=0;i<s.length;i++){ a[i]=s.charCodeAt(i); } return a; }catch(e){ return new Uint8Array(0); } }
+  function derive(pin,salt,iter){
+    return crypto.subtle.importKey('raw',new TextEncoder().encode('esp:'+pin),{name:'PBKDF2'},false,['deriveBits'])
+      .then(function(k){ return crypto.subtle.deriveBits({name:'PBKDF2',salt:salt,iterations:iter,hash:'SHA-256'},k,256); })
+      .then(function(bits){ return b64(new Uint8Array(bits)); });
+  }
+  function readV2(){ try{ var raw=localStorage.getItem(V2KEY); if(!raw) return null; var o=JSON.parse(raw); if(o&&o.salt&&o.hash&&o.iter) return o; }catch(e){} return null; }
+  function setPass(pin){
+    if(subtleOk()){
+      var salt=new Uint8Array(16); crypto.getRandomValues(salt);
+      return derive(pin,salt,ITER).then(function(h){
+        try{ localStorage.setItem(V2KEY,JSON.stringify({salt:b64(salt),hash:h,iter:ITER})); localStorage.removeItem(HKEY); }catch(e){}
+        return true;
+      });
+    }
+    return sha(pin).then(function(h){ try{ localStorage.setItem(HKEY,h); localStorage.removeItem(V2KEY); }catch(e){} return true; });
+  }
+  function verify(pin){
+    var v2=readV2();
+    if(v2){
+      if(!subtleOk()) return Promise.resolve(false);
+      return derive(pin,unb64(v2.salt),v2.iter).then(function(h){ return h===v2.hash; }).catch(function(){ return false; });
+    }
+    return sha(pin).then(function(h){
+      var saved=null; try{ saved=localStorage.getItem(HKEY); }catch(e){}
+      if(!saved||h!==saved) return false;
+      if(subtleOk()){ return setPass(pin).then(function(){ return true; }); }
+      return true;
+    });
+  }
+  function hasPass(){ try{ return !!localStorage.getItem(V2KEY)||!!localStorage.getItem(HKEY); }catch(e){ return false; } }
+  function guardRead(){
+    var g={n:0,until:0};
+    try{
+      var raw=localStorage.getItem(GKEY);
+      if(raw){ var o=JSON.parse(raw); if(o){ g.n=o.n||0; g.until=o.until||0; } }
+      else{
+        var ln=parseInt(localStorage.getItem(AKEY)||'0',10)||0, lu=parseInt(localStorage.getItem(WKEY)||'0',10)||0;
+        if(ln||lu){ g.n=ln; g.until=lu; try{ localStorage.setItem(GKEY,JSON.stringify(g)); }catch(e){} }
+        localStorage.removeItem(AKEY); localStorage.removeItem(WKEY);
+      }
+    }catch(e){}
+    return g;
+  }
+  function guardWrite(g){ try{ localStorage.setItem(GKEY,JSON.stringify(g)); }catch(e){} }
+  function guardClear(){ try{ localStorage.removeItem(GKEY); localStorage.removeItem(AKEY); localStorage.removeItem(WKEY); }catch(e){} }
   function unlocked(){ gate.style.display='none'; document.body.style.overflow=''; }
   function lock(mode){
     gate.style.display='flex'; document.body.style.overflow='hidden';
@@ -1791,7 +1842,7 @@ try{ espSlimHome(); }catch(e){}
     pin.value=''; pin2.value=''; err.textContent='';
     if(mode==='setup'){
       title.textContent='أهلًا بيك في إنجليزي تخصصي يا عبدالمنعم 👋';
-      msg.textContent='أول مرة بس: اختر كلمة سر (أرقام) تقفل بيها التطبيق — انت اللي بتختارها، ومحدش غيرك يعرفها.';
+      msg.textContent='أول مرة بس: اختر كلمة سر (٦ أرقام على الأقل) تقفل بيها التطبيق — انت اللي بتختارها، ومحدش غيرك يعرفها.';
       pin2.style.display='block'; forgot.style.display='none'; if(wipe)wipe.style.display='none'; if(note)note.style.display='none'; btn.textContent='احفظ وافتح التطبيق';
     } else {
       title.textContent='تطبيقك مقفول يا عبدالمنعم 🔒';
@@ -1799,7 +1850,7 @@ try{ espSlimHome(); }catch(e){}
       pin2.style.display='none'; forgot.style.display='inline-block'; if(wipe)wipe.style.display='inline-block'; if(note)note.style.display='block'; btn.textContent='افتح التطبيق';
       applyWait();
     }
-    function waitLeft(){ try{ var w=parseInt(localStorage.getItem(WKEY)||'0',10); return Math.max(0,w-Date.now()); }catch(e){ return 0; } }
+    function waitLeft(){ var g=guardRead(); return Math.max(0,(g.until||0)-Date.now()); }
     function applyWait(){
       var left=waitLeft(); if(left<=0) return;
       btn.disabled=true; var sec=Math.ceil(left/1000);
@@ -1807,22 +1858,21 @@ try{ espSlimHome(); }catch(e){}
       var iv=setInterval(function(){ var l=waitLeft(); if(l<=0){ clearInterval(iv); btn.disabled=false; err.textContent=''; } else { err.textContent='محاولات غلط كتير — استنى '+Math.ceil(l/1000)+' ثانية وحاول تاني.'; } },500);
     }
     function noteFail(){
-      var n=0; try{ n=parseInt(localStorage.getItem(AKEY)||'0',10)+1; localStorage.setItem(AKEY,String(n)); }catch(e){}
-      if(n>=3){ var secs=Math.min(30*Math.pow(2,n-3),300); try{ localStorage.setItem(WKEY,String(Date.now()+secs*1000)); }catch(e){} applyWait(); }
-      else { err.textContent='كلمة السر مش صح — حاول تاني. ('+(3-n)+' محاولات قبل الانتظار)'; }
+      var g=guardRead(); g.n=(g.n||0)+1;
+      if(g.n>=3){ var secs=Math.min(30*Math.pow(2,g.n-3),300); g.until=Date.now()+secs*1000; guardWrite(g); applyWait(); }
+      else { guardWrite(g); err.textContent='كلمة السر مش صح — حاول تاني. ('+(3-g.n)+' محاولات قبل الانتظار)'; }
     }
-    function clearFails(){ try{ localStorage.removeItem(AKEY); localStorage.removeItem(WKEY); }catch(e){} }
     btn.onclick=function(){
       var v=pin.value.trim();
-      if(v.length<4){ err.textContent='كلمة السر لازم تكون ٤ أرقام على الأقل.'; return; }
       if(mode==='setup'){
+        if(v.length<6){ err.textContent='كلمة السر لازم تكون ٦ أرقام على الأقل.'; return; }
         if(v!==pin2.value.trim()){ err.textContent='الكلمتين مش زي بعض — اكتبهم تاني.'; return; }
-        sha(v).then(function(h){ try{ localStorage.setItem(HKEY,h); localStorage.setItem(UKEY,'1'); }catch(e){} unlocked(); });
+        setPass(v).then(function(){ try{ localStorage.setItem(UKEY,'1'); }catch(e){} unlocked(); });
       } else {
-        sha(v).then(function(h){
-          var saved=null; try{ saved=localStorage.getItem(HKEY); }catch(e){}
-          if(h===saved){
-            clearFails();
+        if(!v){ err.textContent='اكتب كلمة السر الأول.'; return; }
+        verify(v).then(function(ok){
+          if(ok){
+            guardClear();
             try{ if(document.getElementById('lockRemember').checked){ localStorage.setItem(UKEY,'1'); } else { localStorage.removeItem(UKEY); sessionStorage.setItem(UKEY,'1'); } }catch(e){}
             unlocked();
           } else { noteFail(); }
@@ -1833,8 +1883,9 @@ try{ espSlimHome(); }catch(e){}
       if(!confirm('نسيت كلمة السر؟ الخيار الآمن هو «إعادة تعيين القفل فقط»: هيتمسح كلمة السر القديمة بس، وتقدّمك في التعلّم (مستواك وكلماتك وسلسلتك ونتائجك) هيبقى زي ما هو. نكمل؟')) return;
       if(!confirm('تأكيد أخير: هيتم مسح كلمة السر القديمة من الجهاز ده دلوقتي، والتطبيق هيعيد التحميل عشان تختار كلمة سر جديدة. تقدّمك مش هيتمسح. متأكد؟')) return;
       try{
-        localStorage.removeItem(HKEY); localStorage.removeItem(UKEY); localStorage.removeItem(AKEY); localStorage.removeItem(WKEY);
+        localStorage.removeItem(HKEY); localStorage.removeItem(V2KEY); localStorage.removeItem(UKEY);
         sessionStorage.removeItem(UKEY);
+        guardClear();
       }catch(e){}
       location.reload();
     };
@@ -1847,20 +1898,23 @@ try{ espSlimHome(); }catch(e){}
     pin.onkeydown=function(e){ if(e.key==='Enter'){ btn.click(); } };
   }
   window.espChangePasscode=function(cur,nw){
-    return sha(String(cur)).then(function(h){
-      var saved=null; try{ saved=localStorage.getItem(HKEY); }catch(e){}
-      if(h!==saved) return false;
-      return sha(String(nw)).then(function(nh){ try{ localStorage.setItem(HKEY,nh); }catch(e){} return true; });
+    return verify(String(cur)).then(function(ok){
+      if(!ok) return false;
+      return setPass(String(nw)).then(function(){ return true; });
     });
+  };
+  window.espLockNow=function(){
+    try{ localStorage.removeItem(UKEY); sessionStorage.removeItem(UKEY); }catch(e){}
+    location.reload();
   };
   window.goChangePasscode=function(){
     var app=document.getElementById('app'); if(!app) return;
     app.innerHTML='<button type="button" class="alt" onclick="goMore()">⬅ المزيد</button>'
       +'<h2>🔒 تغيير كلمة السر</h2>'
       +'<div class="card"><p class="muted">غيّر كلمة سر هذا الجهاز فقط. لازم تكتب كلمة السر الحالية الأول، وبعدها الجديدة مرتين.</p>'
-      +'<label>كلمة السر الحالية<input id="chgCur" type="password" inputmode="numeric" autocomplete="off" style="width:100%;box-sizing:border-box;font-size:20px;padding:10px;margin:6px 0"></label>'
-      +'<label>كلمة السر الجديدة (٤ أرقام على الأقل)<input id="chgNew" type="password" inputmode="numeric" autocomplete="off" style="width:100%;box-sizing:border-box;font-size:20px;padding:10px;margin:6px 0"></label>'
-      +'<label>اكتب الجديدة تاني للتأكيد<input id="chgNew2" type="password" inputmode="numeric" autocomplete="off" style="width:100%;box-sizing:border-box;font-size:20px;padding:10px;margin:6px 0"></label>'
+      +'<label>كلمة السر الحالية<input id="chgCur" type="password" inputmode="numeric" autocomplete="off" style="width:100%;box-sizing:border-box;font-size:20px;padding:10px;margin:6px 0;background:#fff;color:#16283A"></label>'
+      +'<label>كلمة السر الجديدة (٦ أرقام على الأقل)<input id="chgNew" type="password" inputmode="numeric" autocomplete="off" style="width:100%;box-sizing:border-box;font-size:20px;padding:10px;margin:6px 0;background:#fff;color:#16283A"></label>'
+      +'<label>اكتب الجديدة تاني للتأكيد<input id="chgNew2" type="password" inputmode="numeric" autocomplete="off" style="width:100%;box-sizing:border-box;font-size:20px;padding:10px;margin:6px 0;background:#fff;color:#16283A"></label>'
       +'<div id="chgErr" style="color:#b00020;min-height:24px;font-size:16px"></div>'
       +'<div id="chgOk" style="color:#0b7a3e;min-height:24px;font-size:17px;font-weight:bold"></div>'
       +'<button type="button" class="big" id="chgBtn">احفظ كلمة السر الجديدة</button></div>';
@@ -1868,7 +1922,7 @@ try{ espSlimHome(); }catch(e){}
     document.getElementById('chgBtn').onclick=function(){
       var cur=document.getElementById('chgCur').value.trim(), nw=document.getElementById('chgNew').value.trim(), nw2=document.getElementById('chgNew2').value.trim();
       var err=document.getElementById('chgErr'), ok=document.getElementById('chgOk'); err.textContent=''; ok.textContent='';
-      if(nw.length<4){ err.textContent='كلمة السر الجديدة لازم تكون ٤ أرقام على الأقل.'; return; }
+      if(nw.length<6){ err.textContent='كلمة السر الجديدة لازم تكون ٦ أرقام على الأقل.'; return; }
       if(nw!==nw2){ err.textContent='الكلمتين الجداد مش زي بعض — اكتبهم تاني.'; return; }
       window.espChangePasscode(cur,nw).then(function(done){
         if(!done){ err.textContent='كلمة السر الحالية مش صح — حاول تاني.'; return; }
@@ -1877,8 +1931,8 @@ try{ espSlimHome(); }catch(e){}
       });
     };
   };
-  var has=false, un=false;
-  try{ has=!!localStorage.getItem(HKEY); un=(localStorage.getItem(UKEY)==='1')||(sessionStorage.getItem(UKEY)==='1'); }catch(e){}
+  var has=hasPass(), un=false;
+  try{ un=(localStorage.getItem(UKEY)==='1')||(sessionStorage.getItem(UKEY)==='1'); }catch(e){}
   if(!has){ lock('setup'); }
   else if(!un){ lock('enter'); }
 })();
