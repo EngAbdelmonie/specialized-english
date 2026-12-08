@@ -1110,7 +1110,7 @@ details.lvldet p{margin:8px 0 4px}
 var $a=document.getElementById('app');
 function escT(t){return (typeof esc==='function')?esc(t):String(t==null?'':t);}
 function uiSetTab(name){
-  var map={home:0,tracks:1,words:2,analytics:3,more:4};
+  var map={home:0,tracks:1,words:2,more:3};
   var btns=document.querySelectorAll('#tabBar button');
   btns.forEach(function(b,i){ b.classList.toggle('on', map[name]===i); });
 }
@@ -1123,7 +1123,6 @@ function buildTabBar(){
     +'<button type="button" onclick="goHome()"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span>الرئيسية</button>'
     +'<button type="button" onclick="goTracksTab()"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg></span>تخصصاتي</button>'
     +'<button type="button" onclick="goSavedWords()"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span>كلماتي</button>'
-    +'<button type="button" onclick="goAnalytics()"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span>تحليلي</button>'
     +'<button type="button" onclick="goMore()"><span class="tic"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></span>المزيد</button>'
     +'</div>';
   document.body.appendChild(nav);
@@ -1229,6 +1228,7 @@ window.goMore=function(){
     +menuRow('📺','شاهد وتعلّم','فيديوهات BBC Learning English','goWatch()')
     +menuRow('🌐','قاموس حي','تعريف ونطق بشري لأي كلمة','goDictLive()')
     +'<h2 class="uih2">🏆 أدواتي</h2>'
+    +menuRow('📊','تحليلي وفيدباك','نقاط قوتي وضعفي وخطتي العلاجية','goAnalytics()')
     +menuRow('📚','كلماتي المتقنة','كل عبارة أتقنت نطقها','goMyWords()')
     +menuRow('🏆','شهاداتي وشاراتي','','goBadges()')
     +menuRow('📋','المراقب والخطة الأسبوعية','والإشعارات','goCoach()')
@@ -1251,7 +1251,7 @@ if(typeof window.goHomeLadder==='function'){ window.goHomeLadder=function(){ win
 /* --- لفّ الدوال القائمة: الرئيسية الجديدة + إبراز التبويب النشط --- */
 var _prevGoHome=window.goHome;
 window.goHome=function(){ var r=_prevGoHome.apply(this,arguments); try{ uiComposeHome(); }catch(e){} uiSetTab('home'); return r; };
-var TABMAP={goSavedWords:'words',goMyWords:'words',goAnalytics:'analytics',goJourney:'analytics',goSection:'tracks',
+var TABMAP={goSavedWords:'words',goMyWords:'words',goAnalytics:'more',goJourney:'more',goSection:'tracks',
   goLab:'more',goGames:'more',goBuddyList:'more',goAiChat:'more',goCoach:'more',goBadges:'more',goResources:'more',
   goLiveListen:'more',goLiveRead:'more',goDictLive:'more',goWatch:'more',goSync:'more',goAiSetup:'more',goDaily:'home',goReview:'home'};
 Object.keys(TABMAP).forEach(function(name){
@@ -2478,6 +2478,24 @@ if(appEl4 && window.MutationObserver){
    كانت بلا لون/خلفية محددين فيعتمدان على متصفح الجهاز ووضع الإضاءة — الآن محسومان فاتحًا بداكن. */
 #repPop select{background:#fff;color:#16283A}
 #lockGate input[type="password"]{background:#fff;color:#16283A}
+</style>
+<style>
+/* ===== v24: قانون «التطبيق مش صفحة هبوط» — واجهة جوال مدمجة (عرض ≤1023px فقط، سطح المكتب بلا مساس)
+   ١) الترويسة: قواعد v13 النحيفة كانت تعطي ≈68px (حشوة 6+8 + عنوان 22×1.3 + أيقونة 30 + سطر فرعي ≈22) فوق حد 64px.
+      الآن: حشوة 5+5 + عنوان 20×1.25 (=25) بلا سطر فرعي = ≈35px.
+   ٢) لا لفّ أفقي لأي محتوى أساسي: صفوف الرقائق المنزلقة (.hscroll: رقائق المستويات وصفوف الإحصاءات)
+      ورقائق بطاقة التحية كانت overflow-x:auto بنص nowrap — الآن تلتفّ لصفوف ظاهرة كاملة على الجوال.
+   ٣) الجدول الوحيد (مسرد المصطلحات، ٥ أعمدة) لم تكن له أي معالجة جوال — الآن يمرّر داخليًا داخل بطاقته عند الحاجة. */
+@media (max-width:1023px){
+  header{padding:5px 12px!important}
+  header h1{font-size:20px!important;line-height:1.25!important;margin:0!important}
+  header h1 .ic{width:24px;height:24px;vertical-align:-5px}
+  header p{display:none}
+  .hscroll{flex-wrap:wrap;overflow-x:visible;scroll-snap-type:none}
+  .greetcard .uichips{flex-wrap:wrap;overflow-x:visible}
+  .greetcard .uichip{white-space:normal}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
 </style>
 </body>
 </html>
