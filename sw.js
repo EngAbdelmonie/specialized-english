@@ -1,8 +1,9 @@
 // Service Worker — إنجليزي تخصصي (نسخة عبدالمنعم الشخصية)
 // PWA: تخزين هيكل التطبيق للعمل دون اتصال + إشعارات التذكير عبر registration.showNotification.
-// لا يوجد خادم دفع (Push Server) — لا إشعارات والمتصفح مغلق تمامًا.
+// v26: إشعارات دفع (Web Push) من عامل المالك الخاص تصل حتى والمتصفح مغلق —
+// المعالج أدناه يعرض نفس عنوان/نص التذكير الحالي، والضغط يفتح التطبيق.
 // طلبات Gemini والمحتوى الحي (قاموس/BBC/YouTube) لا تُخزَّن أبدًا — تمر مباشرة للشبكة.
-var CACHE = 'esp-pwa-v25';
+var CACHE = 'esp-pwa-v29';
 var CORE = [
   './',
   './index.html',
@@ -81,4 +82,25 @@ self.addEventListener('notificationclick', function (e) {
       return self.clients.openWindow(self.registration.scope);
     })
   );
+});
+
+// إشعار دفع وارد من عامل المالك الخاص (v26) — نفس عنوان/نص التذكير الحالي
+self.addEventListener('push', function (e) {
+  var title = '🎧 إنجليزي تخصصي — مراقبك يناديك';
+  var body = 'وقت جلستك القصيرة: افتح خطة اليوم، أكمل تحدي اليوم، وحافظ على سلسلتك 🔥';
+  try {
+    if (e.data) {
+      var d = e.data.json();
+      if (d && d.title) title = d.title;
+      if (d && d.body) body = d.body;
+    }
+  } catch (err) {}
+  e.waitUntil(self.registration.showNotification(title, {
+    body: body,
+    dir: 'rtl',
+    lang: 'ar',
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    tag: 'esp-reminder'
+  }));
 });
