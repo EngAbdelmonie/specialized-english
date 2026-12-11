@@ -4019,5 +4019,216 @@ try{
 window.espCert30={passDate:cPassDate,text:cert30Text,honest:CERT_HONEST,tests:OFFICIAL_TESTS};
 })();
 </script>
+<style>
+/* ===== v31: بطاقة فحص الميكروفون وتصريح الخصوصية ورسائل أخطاء التعرّف الصوتي ===== */
+#app .esp31-card{background:#EEF4FA;border:1px solid #9DBBDB;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:right}
+#app .esp31-card p{margin:4px 0;font-size:14px;line-height:1.7}
+#app .esp31-cap{color:#0A2E4F}
+#app .esp31-priv{color:#2E4356;font-size:13px}
+#app .esp31-err{color:#7A1F1A;font-weight:700}
+</style>
+<script>
+/* ===== v31: التعرّف الصوتي — إصلاح إرشادي (بند الفجوة ٧، المرحلة الأولى — اعتماد المالك 2026-12-11) =====
+   لا محرك جديد ولا مسار سحابي ولا تسجيل صوت: فحص قدرة قبل التمرين،
+   رسائل خطأ مميزة بالعربية لكل سبب بخطوة إصلاح واحدة، تصريح خصوصية
+   صادق في موضع تمرين النطق نفسه، ووسم طريقة الإنجاز (ميكروفون/حكم
+   ذاتي/بطاقات) للمتابعة فقط — مع معادلة نقاط البطاقات بالميكروفون
+   (كانت ٥ مقابل ١٠) فلا عقوبة أبدًا على البديل. طبقة التفاف فقط:
+   listenOnce وpronMic وspeakPass وshadowJudge وpronSelf وdailySelf
+   وadvJudge وcompleteUnit وشاشات التمرين. */
+(function(){
+'use strict';
+var $app=document.getElementById('app');
+if(!$app) return;
+
+var METHODS_KEY='esp9_speak_methods';
+var UNIT_METHODS_KEY='esp9_unit_methods';
+try{
+  if(typeof SYNC_KEYS!=='undefined'){
+    [METHODS_KEY,UNIT_METHODS_KEY].forEach(function(k){ if(SYNC_KEYS.indexOf(k)<0) SYNC_KEYS.push(k); });
+  }
+}catch(e){}
+
+function srCtor(){
+  try{ return window.SpeechRecognition||window.webkitSpeechRecognition||null; }catch(e){ return null; }
+}
+function srSupported(){ return !!srCtor(); }
+
+var ALT_TAIL=' وتقدر تكمّل دلوقتي بالحكم الذاتي أو البطاقات بنفس النقاط تمامًا — مفيش أي عقوبة.';
+var PRIVACY='🔒 خصوصية صوتك: التعرّف الصوتي يتم بأداة متصفحك نفسه، وقد يُعالج صوتك على خوادم المتصفح لا على جهازك (بحسب المتصفح). التطبيق لا يحفظ تسجيلك ولا يرفعه لأي مكان. ولو مش مرتاح لده، الحكم الذاتي والبطاقات متاحان دائمًا بنفس النقاط.';
+
+/* رسالة مميزة لكل سبب + خطوة إصلاح عملية واحدة */
+function errMsg(code){
+  switch(code){
+    case 'unsupported':
+      return '🎙️ متصفحك الحالي لا يدعم التعرّف الصوتي. خطوة الإصلاح: افتح التطبيق في متصفح Chrome على هاتفك.'+ALT_TAIL;
+    case 'not-allowed':
+    case 'service-not-allowed':
+      return '🎙️ إذن الميكروفون مرفوض، فالمتصفح منع الاستماع. خطوة الإصلاح: اضغط أيقونة القفل 🔒 بجانب عنوان الصفحة في المتصفح، واسمح بالميكروفون، ثم أعد المحاولة.'+ALT_TAIL;
+    case 'no-speech':
+      return '🎙️ لم يُسمع أي كلام. خطوة الإصلاح: قرّب الهاتف منك واتكلم بصوت واضح في مكان أهدأ، ثم أعد المحاولة.'+ALT_TAIL;
+    case 'audio-capture':
+      return '🎙️ لا يوجد ميكروفون متاح على الجهاز. خطوة الإصلاح: تأكد أن الميكروفون يعمل وليس مكتومًا من إعدادات الجهاز، ثم أعد المحاولة.'+ALT_TAIL;
+    case 'network':
+      return '🎙️ تعذّر الوصول لخدمة التعرّف الصوتي في المتصفح (مشكلة شبكة/خدمة). خطوة الإصلاح: تحقق من اتصال الإنترنت ثم أعد المحاولة.'+ALT_TAIL;
+    case 'aborted':
+      return '🎙️ أُلغي الاستماع قبل أن يكتمل. خطوة الإصلاح: اضغط زر الميكروفون مرة أخرى واتكلم مباشرة.'+ALT_TAIL;
+    case 'timeout':
+      return '🎙️ انتهت مهلة الاستماع ولم يصل ردّ من خدمة التعرّف. خطوة الإصلاح: تحقق من الميكروفون والإنترنت ثم أعد المحاولة.'+ALT_TAIL;
+    case 'start-failed':
+      return '🎙️ تعذّر بدء الميكروفون. خطوة الإصلاح: أغلق أي تطبيق آخر يستخدم الميكروفون الآن ثم أعد المحاولة.'+ALT_TAIL;
+    default:
+      return '🎙️ تعذّر التعرّف الصوتي هذه المرة. خطوة الإصلاح: أعد المحاولة مرة واحدة، وإن تكرر فجرّب متصفح Chrome.'+ALT_TAIL;
+  }
+}
+
+/* ---- وسم طريقة الإنجاز: للمتابعة والتحليل فقط، على الجهاز ---- */
+var lastMethod=null;
+function readObj(k){ try{ var o=JSON.parse(localStorage.getItem(k)||'null'); if(o&&typeof o==='object') return o; }catch(e){} return {}; }
+function tagMethod(m){
+  if(m!=='mic'&&m!=='self'&&m!=='cards') return;
+  lastMethod=m;
+  var o=readObj(METHODS_KEY);
+  o.counts=o.counts||{mic:0,self:0,cards:0};
+  o.counts[m]=(o.counts[m]||0)+1;
+  o.last={method:m,date:(typeof todayStr==='function')?todayStr():new Date().toISOString().slice(0,10)};
+  try{ localStorage.setItem(METHODS_KEY,JSON.stringify(o)); }catch(e){}
+}
+
+/* ---- listenOnce: نفس العقد الأصلي (نص/خطأ) برسائل مميزة ---- */
+var origListenOnce=(typeof listenOnce==='function')?listenOnce:null;
+function listenOnce31(target,cb){
+  var SR=srCtor();
+  if(!SR){ cb(null,errMsg('unsupported')); return null; }
+  var rec;
+  try{ rec=new SR(); }catch(e){ cb(null,errMsg('start-failed')); return null; }
+  var done=false;
+  var tm=setTimeout(function(){
+    try{ rec.abort(); }catch(e){}
+    fin(null,errMsg('timeout'));
+  },12000);
+  function fin(text,err){
+    if(done) return; done=true; clearTimeout(tm);
+    if(text) tagMethod('mic');
+    cb(text,err);
+  }
+  rec.lang='en-US'; rec.interimResults=false; rec.maxAlternatives=1;
+  rec.onresult=function(ev){
+    try{ fin(ev.results[0][0].transcript,null); }catch(e){ fin(null,errMsg('generic')); }
+  };
+  rec.onerror=function(ev){ fin(null,errMsg(ev&&ev.error?ev.error:'generic')); };
+  try{ rec.start(); }catch(e){ fin(null,errMsg('start-failed')); }
+  return rec;
+}
+if(origListenOnce) window.listenOnce=listenOnce31;
+
+/* ---- pronMic: تحدي نطق اليوم برسائل مميزة + إعادة + بديل دائمًا ---- */
+var origPronMic=(typeof pronMic==='function')?pronMic:null;
+function pronMic31(i){
+  var fb=document.getElementById('pronFb'+i);
+  if(!fb) return;
+  var selfBtn=' <button class="alt" onclick="pronSelf('+i+')">نطقتها صح بنفسي ✅</button>';
+  var retryBtn=' <button class="alt" onclick="pronMic('+i+')">🔁 أعد المحاولة بالميكروفون</button>';
+  var SR=srCtor();
+  if(!SR){ fb.innerHTML=' — <span class="esp31-err">'+errMsg('unsupported')+'</span>'+selfBtn; return; }
+  var w=(typeof _pron!=='undefined'&&_pron&&_pron.words)?_pron.words[i]:null;
+  if(!w) return;
+  try{
+    var r=new SR();
+    r.lang='en-US'; r.interimResults=false; r.maxAlternatives=1;
+    fb.textContent=' — 🎙️ اسمعك الآن… انطق!';
+    r.onresult=function(ev){
+      var heard=ev.results[0][0].transcript.toLowerCase().replace(/[^a-z ]/g,'').trim();
+      var target=w.en.toLowerCase().replace(/[^a-z ]/g,'').trim();
+      var ok=heard===target||heard.indexOf(target)>=0||(target.indexOf(heard)>=0&&heard.length>2);
+      var escFn=(typeof esc==='function')?esc:function(t){return String(t);};
+      fb.innerHTML=" — سمعتك تقول: <b class='en'>"+escFn(heard)+"</b> "+(ok?'✅ أحسنت!':'❌ حاول مرة أخرى ببطء'+retryBtn+selfBtn);
+      if(ok){ tagMethod('mic'); if(typeof pronSelf==='function') pronSelf(i,1); }
+    };
+    r.onerror=function(ev){
+      fb.innerHTML=' — <span class="esp31-err">'+errMsg(ev&&ev.error?ev.error:'generic')+'</span>'+retryBtn+selfBtn;
+    };
+    r.start();
+  }catch(e){
+    fb.innerHTML=' — <span class="esp31-err">'+errMsg('start-failed')+'</span>'+retryBtn+selfBtn;
+  }
+}
+if(origPronMic) window.pronMic=pronMic31;
+
+/* ---- معادلة النقاط: البطاقات = الميكروفون (١٠) بلا عقوبة ---- */
+var origSpeakPass=(typeof speakPass==='function')?speakPass:null;
+if(origSpeakPass){
+  window.speakPass=function(method){
+    var isMic=(method==='mic');
+    tagMethod(isMic?'mic':'cards');
+    if(isMic||typeof addXP!=='function') return origSpeakPass(method);
+    var origAddXP=window.addXP;
+    window.addXP=function(n,label){ return origAddXP(n===5?10:n,label); };
+    try{ return origSpeakPass(method); }
+    finally{ window.addXP=origAddXP; }
+  };
+}
+
+/* ---- وسم الحكم الذاتي في بقية التمارين ---- */
+function wrapTag(name,fn){
+  var orig=(typeof window[name]==='function')?window[name]:null;
+  if(!orig) return;
+  window[name]=function(){ try{ fn.apply(null,arguments); }catch(e){} return orig.apply(this,arguments); };
+}
+wrapTag('shadowJudge',function(pass,fromMic){ if(pass) tagMethod(fromMic?'mic':'self'); });
+wrapTag('pronSelf',function(i,silent){ if(!silent) tagMethod('self'); });
+wrapTag('dailySelf',function(kind){ if(kind==='s') tagMethod('self'); });
+wrapTag('advJudge',function(pass){ if(pass) tagMethod('self'); });
+
+/* ---- وسم الوحدة بطريقة إنجازها عند إتمامها ---- */
+var origCompleteUnit=(typeof completeUnit==='function')?completeUnit:null;
+if(origCompleteUnit){
+  window.completeUnit=function(id,xp){
+    var r=origCompleteUnit(id,xp);
+    if(r){
+      var o=readObj(UNIT_METHODS_KEY);
+      o[id]={method:lastMethod||'unknown',date:(typeof todayStr==='function')?todayStr():new Date().toISOString().slice(0,10)};
+      try{ localStorage.setItem(UNIT_METHODS_KEY,JSON.stringify(o)); }catch(e){}
+    }
+    return r;
+  };
+}
+
+/* ---- بطاقة فحص القدرة + تصريح الخصوصية في موضع التمرين ---- */
+function capabilityHTML(){
+  var cap=srSupported()
+    ? '🎙️ <b>فحص الميكروفون:</b> متصفحك يدعم التعرّف الصوتي — اضغط زر الميكروفون واتكلم. ولو تعطّل لأي سبب، الحكم الذاتي والبطاقات بنفس النقاط تمامًا.'
+    : '🎙️ <b>فحص الميكروفون:</b> متصفحك الحالي لا يدعم التعرّف الصوتي. أكمل بالحكم الذاتي أو البطاقات بنفس النقاط تمامًا، أو افتح التطبيق في متصفح Chrome لتجربة الميكروفون.';
+  return '<div class="esp31-card" data-esp31="1"><p class="esp31-cap">'+cap+'</p><p class="esp31-priv">'+PRIVACY+'</p></div>';
+}
+function injectCard(anchor){
+  try{
+    if(!anchor||$app.querySelector('[data-esp31]')) return;
+    anchor.insertAdjacentHTML('beforebegin',capabilityHTML());
+  }catch(e){}
+}
+function wrapRender(name,pick){
+  var orig=(typeof window[name]==='function')?window[name]:null;
+  if(!orig) return;
+  window[name]=function(){
+    var r=orig.apply(this,arguments);
+    try{ injectCard(pick()); }catch(e){}
+    return r;
+  };
+}
+wrapRender('renderSpeak',function(){ return document.getElementById('micBtn'); });
+wrapRender('renderShadow',function(){ return document.getElementById('micBtn')||document.getElementById('shFb'); });
+wrapRender('goPron',function(){ return document.getElementById('pronFb0'); });
+wrapRender('renderExamQ',function(){
+  return (typeof examState!=='undefined'&&examState&&examState.qs&&examState.qs[examState.i]&&examState.qs[examState.i].kind==='speak')
+    ? document.getElementById('micBtn') : null;
+});
+wrapRender('goDaily',function(){ return document.getElementById('micBtn'); });
+
+/* للاختبارات الآلية */
+window.espMic31={supported:srSupported,errMsg:errMsg,privacy:PRIVACY,capabilityHTML:capabilityHTML,
+  methods:function(){ return readObj(METHODS_KEY); },unitMethods:function(){ return readObj(UNIT_METHODS_KEY); }};
+})();
+</script>
 </body>
 </html>
