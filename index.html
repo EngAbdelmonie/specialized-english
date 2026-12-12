@@ -117,6 +117,15 @@ input[type=range]{width:100%;accent-color:var(--navy);height:38px;cursor:pointer
 #lockGate label{display:flex;gap:8px;align-items:center;justify-content:center;font-size:16px;margin-top:8px;color:#fff}
 #lockGate label input{width:auto;margin:0;letter-spacing:0}
 </style>
+<style>
+/* ===== v33: كاش المحتوى الحي + تنبيه Forvo + فاتك تذكير (بنود الفجوات ٩ و١٠ و١١) ===== */
+#app .esp33-note{background:#FFF7E6;border:1px solid #D9A62E;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:right;font-size:14px;line-height:1.8;color:#2E4356}
+#app .esp33-note b{color:#0A2E4F}
+#app .esp33-cache{background:#E8F1F8;border:1px solid #7FA8C9;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:right;font-size:14px;line-height:1.8;color:#0A2E4F}
+#app .esp33-missed{background:#FDECEA;border:1px solid #C62828;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:right;font-size:15px;line-height:1.8;color:#5F2120}
+#app .esp33-missed b{color:#5F2120}
+#app .esp33-small{display:block;font-size:13px;line-height:1.7;color:#2E4356;margin-top:6px}
+</style>
 </head>
 <body>
 <header>
@@ -4276,6 +4285,518 @@ if(origGoAiSetup){
 
 /* للاختبارات الآلية */
 window.espGemini32={profile:DISCLOSE_PROFILE,key:DISCLOSE_KEY,html:disclosureHTML};
+})();
+</script>
+<script>
+/* ===== v33: كاش المحتوى الحي + تنبيه Forvo + فاتك تذكير (بنود الفجوات ٩ و١٠ و١١) =====
+   بند ٩: آخر نسخة ناجحة من المحتوى الحي تُحفظ نصيًا على الجهاز وحده
+          (قائمة حلقات BBC بلا صوت، ملخصات ويكيبيديا، آخر ٥٠ كلمة قاموس)
+          مع وسم تاريخ إلزامي عند عرضها، ومهلة جلب وتمييز أسباب الفشل،
+          وبديل داخلي يحتسب في خطة اليوم عند الانقطاع بوسم طريقة صادق.
+          الكاش لا يُصدَّر مع التقدم وقابل للمسح بزر.
+   بند ١٠: تنبيه صادق بجانب روابط Forvo، وتخفيف الوعد المطلق، وإعلان
+           البدائل، وتنبيه المصطلح المركّب، وnoopener لفتح الروابط.
+           لا التفاف على حماية الموقع أبدًا.
+   بند ١١: رسالة «فاتك تذكير» عند فتح التطبيق بعد موعد فائت بدل ضياعه بصمت.
+   طبقة التفاف فقط — لا تغيير في النقاط أو البوابات أو الشهادات. */
+(function(){
+'use strict';
+var $app=document.getElementById('app');
+if(!$app) return;
+
+var CACHE_KEY='esp10_live_cache';
+var MISSED_KEY='esp10_notify_missed';
+var FETCH_TIMEOUT=8000;
+var FORVO_NOTE='⚠️ <b>تنبيه صادق:</b> Forvo موقع خارجي لنطق الناطقين الأصليين — قد يطلب تحققًا أو يقف على بعض الشبكات (VPN/شبكة عمل). إن وقف عندك، جرّب شبكة أخرى، أو استخدم البدائل هنا: صوت القاموس الحي المسجّل، وYouGlish للسياق، والنطق الآلي الفوري.';
+var CACHE_PRIVACY='💾 آخر نسخة ناجحة من هذا المحتوى تُحفظ نصيًا على جهازك وحده لتظهر عند انقطاع الإنترنت موسومة بتاريخها. لا تُرفع لأي خادم لنا (لا خادم لنا أصلًا) ولا تُصدَّر مع ملف تقدمك، ويمكنك مسحها في أي وقت.';
+
+function esc33(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function today33(){ try{ return todayStr(); }catch(e){ return new Date().toISOString().slice(0,10); } }
+function fmtDate(ts){
+  var d=new Date(ts);
+  if(isNaN(d.getTime())) return 'تاريخ غير معروف';
+  try{ return d.toLocaleString('ar-EG',{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}); }
+  catch(e){ return d.toISOString().slice(0,16).replace('T',' '); }
+}
+function loadCache(){
+  try{
+    var raw=localStorage.getItem(CACHE_KEY);
+    var c=raw?JSON.parse(raw):null;
+    if(!c||typeof c!=='object') c={};
+    if(!c.wiki||typeof c.wiki!=='object') c.wiki={};
+    if(!c.dict||typeof c.dict!=='object') c.dict={};
+    if(!Array.isArray(c.dictOrder)) c.dictOrder=Object.keys(c.dict);
+    return c;
+  }catch(e){ return {wiki:{},dict:{},dictOrder:[]}; }
+}
+function saveCache(c){ try{ localStorage.setItem(CACHE_KEY,JSON.stringify(c)); }catch(e){} }
+function clearCache(){ try{ localStorage.removeItem(CACHE_KEY); }catch(e){} }
+function saveBBC(items){
+  var c=loadCache();
+  c.bbc={at:Date.now(),items:(items||[]).slice(0,6).map(function(e){return{title:String(e.title||''),date:String(e.date||''),mp3:String(e.mp3||'')}})};
+  saveCache(c); return c.bbc;
+}
+function saveWiki(topic,data){
+  var c=loadCache();
+  c.wiki[topic]={at:Date.now(),title:String(data.title||topic),extract:String(data.extract||''),url:String(data.url||('https://simple.wikipedia.org/wiki/'+encodeURIComponent(topic)))};
+  saveCache(c); return c.wiki[topic];
+}
+function saveDict(word,data){
+  var c=loadCache();
+  c.dict[word]={at:Date.now(),word:String(data.word||word),phonetic:String(data.phonetic||''),audio:String(data.audio||''),meanings:data.meanings||[]};
+  c.dictOrder=c.dictOrder.filter(function(w){return w!==word;});
+  c.dictOrder.push(word);
+  while(c.dictOrder.length>50){ var old=c.dictOrder.shift(); delete c.dict[old]; }
+  saveCache(c); return c.dict[word];
+}
+
+/* ---- جلب بمهلة وتمييز سبب ---- */
+function fetchTimeout(url,ms){
+  ms=ms||FETCH_TIMEOUT;
+  if(typeof fetch!=='function'){ var e0=new Error('no-fetch'); e0.esp33kind='offline'; return Promise.reject(e0); }
+  var ctrl=null,timer=null;
+  var opts={};
+  try{ if(typeof AbortController!=='undefined'){ ctrl=new AbortController(); opts.signal=ctrl.signal; } }catch(e){}
+  var p=fetch(url,opts);
+  if(ctrl){
+    timer=setTimeout(function(){ try{ctrl.abort();}catch(e){} },ms);
+    p=p.then(function(r){ clearTimeout(timer); return r; },function(err){ clearTimeout(timer); throw err; });
+  }
+  return p.catch(function(err){
+    if(err&&err.esp33kind) throw err;
+    var kind='source';
+    try{
+      if(typeof navigator!=='undefined'&&navigator.onLine===false) kind='offline';
+      else if(err&&(err.name==='AbortError'||/abort/i.test(String(err.message||'')))) kind='timeout';
+    }catch(e){}
+    var e2=new Error(kind); e2.esp33kind=kind; throw e2;
+  });
+}
+function httpError(status){
+  var e=new Error('http-'+status);
+  e.esp33kind=(status===404?'notfound':'source'); e.esp33status=status;
+  return e;
+}
+function reasonText(kind,sourceName){
+  if(kind==='offline') return 'لا يوجد اتصال بالإنترنت الآن';
+  if(kind==='timeout') return 'الاتصال بطيء جدًا ولم يردّ '+sourceName+' في الوقت المحدد';
+  if(kind==='notfound') return 'الكلمة غير موجودة في القاموس الحي — جرّب صيغة أخرى للكلمة';
+  return 'المصدر ('+sourceName+') لا يردّ الآن — قد يكون توقفًا مؤقتًا عنده';
+}
+function markLive(){ try{ progress.counters.liveDay=today33(); saveProgress(); }catch(e){} }
+function markAlt(method){
+  try{
+    progress.counters.liveAltDay=today33();
+    progress.counters.liveAltMethod=method;
+    saveProgress();
+  }catch(e){}
+}
+function cacheBanner(at,what){
+  return '<div class="esp33-cache" data-esp33-cache="1">📦 <b>نسخة محفوظة على جهازك</b> — '+esc33(what)+' بتاريخ <b>'+esc33(fmtDate(at))+'</b>. ليست أحدث نسخة بالضرورة؛ حدّثها عند عودة الاتصال.</div>';
+}
+function clearBtnHTML(){
+  return '<button class="alt" onclick="esp33ClearCache()">🗑️ مسح المحتوى المحفوظ على الجهاز</button>';
+}
+function altBtnHTML(){
+  return '<button class="alt" onclick="esp33Alt()">🏠 بديل داخلي دون إنترنت — يحتسب في خطة اليوم</button>';
+}
+window.esp33ClearCache=function(){
+  clearCache();
+  try{ toast('🗑️ مُسح المحتوى الحي المحفوظ على هذا الجهاز'); }catch(e){}
+};
+
+/* ---- البديل الداخلي لخطة اليوم ---- */
+window.esp33Alt=function(){
+  var terms=[];
+  try{
+    var day=Math.floor(Date.now()/86400000);
+    var all=[];
+    SECTIONS.forEach(function(s){ (s.terms||[]).forEach(function(t){ all.push({sec:s.title,t:t}); }); });
+    for(var i=0;i<3&&all.length;i++) terms.push(all[(day*3+i)%all.length]);
+  }catch(e){}
+  var rows=terms.map(function(x){
+    return '<div class="card"><p class="muted">'+esc33(x.sec)+' — '+esc33(x.t[0])+' ('+esc33(x.t[2])+')</p>'
+      +'<p class="en" dir="ltr" style="text-align:left;font-size:20px">'+esc33(x.t[3])+'</p>'
+      +'<p>'+esc33(x.t[4])+'</p>'
+      +'<button class="alt" onclick="speak(this.dataset.t)" data-t="'+esc33(String(x.t[3]).replace(/"/g,''))+'">🔊 اسمعها وقلّدها</button></div>';
+  }).join('');
+  $app.innerHTML='<button class="alt" onclick="goHome()">⬅ الرئيسية</button>'
+    +'<h2>🏠 بديل داخلي دون إنترنت</h2>'
+    +'<div class="esp33-note">هذا بديل من محتوى التطبيق نفسه لأن المحتوى الحي تعذّر جلبه — <b>ليس محتوى حيًا</b> ولا ندّعي ذلك. اقرأ الجمل الثلاث، اسمعها بالنطق الآلي، وقلّد كل جملة بصوتك، ثم لخّص واحدة منها بجملة من عندك. إتمامه يحتسب مهمة «المدخل الحي» في خطة اليوم اليوم بوسم طريقة صادق، بلا نقاط إضافية وبلا عقوبة.</div>'
+    +rows
+    +'<button class="big" onclick="esp33AltDone()">✅ أنجزت البديل الداخلي</button>';
+  try{ window.scrollTo(0,0); }catch(e){}
+};
+window.esp33AltDone=function(){
+  markAlt('internal');
+  try{ toast('✅ احتُسبت مهمة المدخل الحي اليوم — ببديل داخلي دون إنترنت'); }catch(e){}
+  try{ goHome(); }catch(e){}
+};
+
+/* ---- بند ٩: BBC ---- */
+function bbcHTML(items,cachedAt,reason){
+  var head;
+  if(cachedAt){
+    head='<div class="esp33-cache" data-esp33-cache="1">📦 <b>آخر قائمة حلقات محفوظة على جهازك</b> بتاريخ <b>'+esc33(fmtDate(cachedAt))+'</b> — '+esc33(reason||'')+'. القائمة وحدها محفوظة، لا الحلقات نفسها: <b>تشغيل الصوت يحتاج إنترنت</b> لأنه يُبث من BBC. ليست أحدث قائمة بالضرورة.</div>'
+      +altBtnHTML()+' <button class="alt" onclick="goLiveListen()">↻ حدّث الآن</button>';
+  }else{
+    head='<div class="note">حلقات حقيقية حية من بودكاست BBC Learning English المجاني (مستوى B1–B2). اسمع مرة بلا نص، ثم أعد السماع ودوّن ٣ كلمات جديدة وأضفها لقائمتك عبر القاموس الحي.</div>';
+  }
+  return head+items.map(function(e){
+    return '<div class="card"><h3 class="en" dir="ltr" style="text-align:left;font-size:22px">'+esc33(e.title)+'</h3><p class="muted">'+esc33(e.date)+'</p><audio controls preload="none" src="'+esc33(e.mp3)+'" style="width:100%"></audio></div>';
+  }).join('')
+  +'<div class="esp33-note">'+CACHE_PRIVACY+'<br>'+clearBtnHTML()+'</div>';
+}
+window.goLiveListen=function(){
+  $app.innerHTML='<button class="alt" onclick="goHome()">⬅ الرئيسية</button><h2>🎧 استماع حي — أحدث حلقات BBC «6 Minute English»</h2><div id="bbcOut"><p>⏳ جارٍ جلب أحدث الحلقات من BBC...</p></div>';
+  try{ window.scrollTo(0,0); }catch(e){}
+  fetchTimeout('https://podcasts.files.bbci.co.uk/p02pc9tn.rss')
+    .then(function(r){ if(!r.ok) throw httpError(r.status); return r.text(); })
+    .then(function(txt){
+      var doc=new DOMParser().parseFromString(txt,'text/xml');
+      var items=Array.from(doc.querySelectorAll('item')).slice(0,6).map(function(e){
+        var t=e.querySelector('enclosure');
+        var s=t?t.getAttribute('url'):'';
+        s=String(s||'').replace('http://open.live.bbc.co.uk','https://open.live.bbc.co.uk').replace('proto/http','proto/https');
+        var n=e.querySelector('pubDate');
+        return {title:e.querySelector('title')?e.querySelector('title').textContent:'Episode',date:n?n.textContent.slice(0,16):'',mp3:s};
+      }).filter(function(e){return e.mp3;});
+      if(!items.length) throw httpError(0);
+      saveBBC(items);
+      var out=document.getElementById('bbcOut');
+      if(out) out.innerHTML=bbcHTML(items,null);
+      markLive();
+    })
+    .catch(function(err){
+      var out=document.getElementById('bbcOut');
+      if(!out) return;
+      var reason=reasonText(err&&err.esp33kind,'BBC');
+      var c=loadCache();
+      if(c.bbc&&c.bbc.items&&c.bbc.items.length){
+        out.innerHTML=bbcHTML(c.bbc.items,c.bbc.at,reason);
+      }else{
+        out.innerHTML='<div class="fb bad">تعذّر جلب الحلقات الآن: '+esc33(reason)+'. ولا توجد قائمة محفوظة على جهازك بعد — أول جلب ناجح سيُحفظ تلقائيًا. البديل المباشر عند عودة الاتصال: <a class="res" href="https://www.bbc.com/learningenglish/" target="_blank" rel="noopener">BBC Learning English ↗</a></div>'
+          +altBtnHTML();
+      }
+    });
+};
+
+/* ---- بند ٩: ويكيبيديا المبسّطة ---- */
+var READ_TOPICS33=[["Safety","🦺 السلامة"],["Construction","🏗️ الإنشاءات"],["Business","💼 الأعمال"],["Entrepreneur","🚀 ريادة الأعمال"],["Islam","🕌 الإسلام"],["Airport","✈️ المطارات"],["Coffee","☕ القهوة"]];
+function wikiHTML(data,cachedAt,reason){
+  var banner=cachedAt?cacheBanner(cachedAt,'هذا ملخص محفوظ من ويكيبيديا المبسّطة')+'<p class="muted">'+esc33(reason||'')+'</p>':'';
+  var speakText=String(data.extract||'').slice(0,600).replace(/"/g,'');
+  return banner+'<div class="line"><h3 class="en" dir="ltr" style="text-align:left">'+esc33(data.title)+'</h3>'
+    +'<p class="en" dir="ltr" style="text-align:left;font-size:20px">'+esc33(data.extract)+'</p>'
+    +'<p class="muted">المصدر: <a class="res" href="'+esc33(data.url)+'" target="_blank" rel="noopener">Simple English Wikipedia ↗</a> (نص موسوعي حر بنسبة مصدره)</p>'
+    +'<button class="alt" onclick="speak(this.dataset.t)" data-t="'+esc33(speakText)+'">🔊 اسمع بداية النص</button> '
+    +'<button class="alt" onclick="esp33WikiDone('+(cachedAt?'1':'0')+')">✅ قرأتها ولخّصتها بصوتي</button></div>';
+}
+window.esp33WikiDone=function(cached){
+  if(cached) markAlt('cached'); else markLive();
+  try{ addXP(10,'قراءة حية 📖'); toast('أحسنت! +١٠ نقاط قراءة حية'); }catch(e){}
+};
+window.goLiveRead=function(topic){
+  $app.innerHTML='<button class="alt" onclick="goHome()">⬅ الرئيسية</button><h2>📖 قراءة حية مبسّطة — من ويكيبيديا المبسّطة</h2><div class="card"><p class="muted">نصوص إنجليزية مبسّطة حية (Simple English Wikipedia) تُجلب لحظة فتحها، وآخر نسخة ناجحة من كل موضوع تُحفظ على جهازك لتقرأها عند انقطاع الإنترنت موسومة بتاريخها. اقرأ، ثم اسمع، ثم لخّص لنفسك بصوت عالٍ بجملة واحدة.</p>'
+    +READ_TOPICS33.map(function(e){return '<button class="alt" onclick="goLiveRead(\''+e[0]+'\')">'+e[1]+'</button>';}).join('')
+    +'<div id="readOut"></div>'
+    +'<div class="esp33-note">'+CACHE_PRIVACY+'<br>'+clearBtnHTML()+'</div></div>';
+  try{ window.scrollTo(0,0); }catch(e){}
+  if(!topic) return;
+  var out=document.getElementById('readOut');
+  if(out) out.innerHTML='<p>⏳ جارٍ الجلب...</p>';
+  fetchTimeout('https://simple.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(topic))
+    .then(function(r){ if(!r.ok) throw httpError(r.status); return r.json(); })
+    .then(function(s){
+      var data={title:s.title||topic,extract:s.extract||'',url:(s.content_urls&&s.content_urls.desktop&&s.content_urls.desktop.page)||('https://simple.wikipedia.org/wiki/'+encodeURIComponent(topic))};
+      saveWiki(topic,data);
+      var o=document.getElementById('readOut');
+      if(o) o.innerHTML=wikiHTML(data,null);
+      markLive();
+    })
+    .catch(function(err){
+      var o=document.getElementById('readOut');
+      if(!o) return;
+      var reason=reasonText(err&&err.esp33kind,'ويكيبيديا المبسّطة');
+      var c=loadCache();
+      if(c.wiki[topic]){
+        o.innerHTML=wikiHTML(c.wiki[topic],c.wiki[topic].at,reason);
+      }else{
+        o.innerHTML='<div class="fb bad">تعذّر الجلب الآن: '+esc33(reason)+'. ولا توجد نسخة محفوظة من هذا الموضوع على جهازك بعد.</div>'+altBtnHTML();
+      }
+    });
+};
+
+/* ---- بند ٩ + ١٠: القاموس الحي ---- */
+function yg33(word){
+  try{ return ygUrl(word); }catch(e){ return 'https://youglish.com/pronounce/'+encodeURIComponent(word)+'/english'; }
+}
+function forvo33(word){
+  try{ return forvoUrl(word); }catch(e){ return 'https://forvo.com/word/'+encodeURIComponent(String(word).trim().split(/\s+/)[0])+'/'; }
+}
+function dictHTML(data,cachedAt,reason){
+  var banner=cachedAt?cacheBanner(cachedAt,'هذه نتيجة قاموس محفوظة')+'<p class="muted">'+esc33(reason||'')+'</p>':'';
+  var audio=data.audio
+    ? '<br><audio controls preload="none" src="'+esc33(data.audio)+'" style="width:100%;margin-top:6px"></audio>'
+      +(cachedAt?'<span class="esp33-small">الصوت المسجّل يُبث من مصدره ويحتاج إنترنت؛ النطق الآلي بالأسفل يعمل دون اتصال.</span>':'')
+    : '<br><button class="alt" onclick="speak(this.dataset.t)" data-t="'+esc33(data.word)+'">🔊 نطق آلي</button>';
+  var meanings=(data.meanings||[]).map(function(m){
+    return '<p><b class="en">'+esc33(m.pos)+'</b></p>'+(m.defs||[]).map(function(d){
+      return '<p class="en" dir="ltr" style="text-align:left">• '+esc33(d.d)+(d.ex?'<br><small>“'+esc33(d.ex)+'”</small>':'')+'</p>';
+    }).join('');
+  }).join('');
+  return banner+'<div class="line"><span class="en" style="font-size:26px"><b>'+esc33(data.word)+'</b></span> <span class="muted">'+esc33(data.phonetic)+'</span>'
+    +audio
+    +' <a class="res" href="'+esc33(yg33(data.word))+'" target="_blank" rel="noopener">YouGlish ↗</a>'
+    +' <a class="res" href="'+esc33(forvo33(data.word))+'" target="_blank" rel="noopener">Forvo ↗</a>'
+    +'<span class="esp33-small">'+FORVO_NOTE+'</span></div>'
+    +meanings
+    +'<button class="alt" onclick="speak(this.dataset.t)" data-t="'+esc33(data.word)+'">🔊 اسمعها وقلّدها</button>';
+}
+var origGoDictLive=(typeof goDictLive==='function')?goDictLive:null;
+if(origGoDictLive){
+  window.goDictLive=function(){
+    var r=origGoDictLive.apply(this,arguments);
+    try{
+      if(!$app.querySelector('[data-esp33-dict]')){
+        $app.insertAdjacentHTML('beforeend','<div class="esp33-note" data-esp33-dict="1">'+FORVO_NOTE+'<br>'+CACHE_PRIVACY+'<br>'+clearBtnHTML()+'</div>');
+      }
+    }catch(e){}
+    return r;
+  };
+}
+window.dictLookup=function(){
+  var input=document.getElementById('dictIn'),out=document.getElementById('dictOut');
+  if(!input||!out) return;
+  var word=String(input.value||'').trim().toLowerCase();
+  if(!word) return;
+  out.innerHTML='<p>⏳ جارٍ الاتصال بالقاموس...</p>';
+  fetchTimeout('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(word))
+    .then(function(r){ if(!r.ok) throw httpError(r.status); return r.json(); })
+    .then(function(arr){
+      var s=arr[0]||{};
+      var ph=(s.phonetics||[]).filter(function(p){return p.audio;})[0]||{};
+      var data={
+        word:s.word||word,
+        phonetic:s.phonetic||ph.text||'',
+        audio:ph.audio||'',
+        meanings:(s.meanings||[]).slice(0,3).map(function(m){
+          return {pos:m.partOfSpeech||'',defs:(m.definitions||[]).slice(0,2).map(function(d){return{d:d.definition||'',ex:d.example||''};})};
+        })
+      };
+      saveDict(word,data);
+      var o=document.getElementById('dictOut');
+      if(o) o.innerHTML=dictHTML(data,null);
+      markLive();
+    })
+    .catch(function(err){
+      var o=document.getElementById('dictOut');
+      if(!o) return;
+      var kind=err&&err.esp33kind;
+      if(kind==='notfound'){
+        o.innerHTML='<div class="fb bad">'+esc33(reasonText(kind,'القاموس'))+'. البدائل: <a class="res" href="'+esc33(yg33(word))+'" target="_blank" rel="noopener">YouGlish ↗</a> و<a class="res" href="'+esc33(forvo33(word))+'" target="_blank" rel="noopener">Forvo ↗</a><span class="esp33-small">'+FORVO_NOTE+'</span></div>';
+        return;
+      }
+      var reason=reasonText(kind,'القاموس الحي');
+      var c=loadCache();
+      if(c.dict[word]){
+        o.innerHTML=dictHTML(c.dict[word],c.dict[word].at,reason);
+      }else{
+        o.innerHTML='<div class="fb bad">تعذّر الاتصال بالقاموس الحي: '+esc33(reason)+'. ولا توجد نتيجة محفوظة لهذه الكلمة على جهازك بعد — أول بحث ناجح عنها سيُحفظ. البدائل عند عودة الاتصال: <a class="res" href="'+esc33(yg33(word))+'" target="_blank" rel="noopener">YouGlish ↗</a> و<a class="res" href="'+esc33(forvo33(word))+'" target="_blank" rel="noopener">Forvo ↗</a>، أو اسمعها الآن بالنطق الآلي: <button class="alt" onclick="speak(this.dataset.t)" data-t="'+esc33(word)+'">🔊 نطق آلي</button><span class="esp33-small">'+FORVO_NOTE+'</span></div>';
+      }
+    });
+};
+
+/* ---- بند ٩: شاهد وتعلّم دون اتصال ---- */
+var origGoWatch=(typeof goWatch==='function')?goWatch:null;
+if(origGoWatch){
+  window.goWatch=function(){
+    var r=origGoWatch.apply(this,arguments);
+    try{
+      if(typeof navigator!=='undefined'&&navigator.onLine===false&&!$app.querySelector('[data-esp33-watch]')){
+        var h=$app.querySelector('h2');
+        var html='<div class="esp33-note" data-esp33-watch="1">📴 <b>أنت دون اتصال الآن:</b> فيديوهات BBC هنا مضمّنة من يوتيوب وتحتاج إنترنت، فستبقى الإطارات فارغة حتى يعود الاتصال. لا نحمّل الفيديو على جهازك. بديلك الداخلي الآن: '+altBtnHTML()+'</div>';
+        if(h) h.insertAdjacentHTML('afterend',html); else $app.insertAdjacentHTML('afterbegin',html);
+      }
+    }catch(e){}
+    return r;
+  };
+}
+
+/* ---- بند ٩: خطة اليوم تحتسب البديل بوسم صادق ---- */
+var origTodayPlan=(typeof todayPlan==='function')?todayPlan:null;
+if(origTodayPlan){
+  window.todayPlan=function(){
+    var plan=origTodayPlan.apply(this,arguments);
+    try{
+      if(Array.isArray(plan)&&progress.counters.liveAltDay===today33()){
+        plan.forEach(function(t){
+          if(t&&typeof t.label==='string'&&t.label.indexOf('مدخل حي')===0&&!t.done){
+            t.done=true;
+            t.label+=' — أُنجز '+(progress.counters.liveAltMethod==='cached'?'بنسخة محفوظة على الجهاز':'ببديل داخلي دون إنترنت')+' (ليس محتوى حيًا)';
+          }
+        });
+      }
+    }catch(e){}
+    return plan;
+  };
+}
+
+/* ---- بند ١٠: Forvo — مصادر وجداول وروابط ---- */
+function softenPromise(){
+  try{
+    var walker=document.createTreeWalker($app,NodeFilter.SHOW_TEXT);
+    var node;
+    while((node=walker.nextNode())){
+      if(node.nodeValue&&node.nodeValue.indexOf('مجانية وتم التحقق منها')>=0){
+        node.nodeValue=node.nodeValue.replace('مجانية وتم التحقق منها','مجانية عادة — مواقع خارجية قد تقف على بعض الشبكات');
+      }
+      if(node.nodeValue&&node.nodeValue.indexOf('الاستماع مجاني بلا حساب')>=0){
+        node.nodeValue=node.nodeValue.replace('الاستماع مجاني بلا حساب','الاستماع مجاني عادة بلا حساب');
+      }
+    }
+  }catch(e){}
+}
+var origGoHome=(typeof goHome==='function')?goHome:null;
+if(origGoHome){
+  window.goHome=function(){
+    var r=origGoHome.apply(this,arguments);
+    softenPromise();
+    missedCheck();
+    return r;
+  };
+}
+var origGoResources=(typeof goResources==='function')?goResources:null;
+if(origGoResources){
+  window.goResources=function(){
+    var r=origGoResources.apply(this,arguments);
+    softenPromise();
+    try{
+      if(!$app.querySelector('[data-esp33-forvo]')){
+        $app.insertAdjacentHTML('beforeend','<div class="esp33-note" data-esp33-forvo="1">'+FORVO_NOTE+'<br>البدائل مرتبة: صوت القاموس الحي المسجّل يعمل داخل التطبيق أولًا، ثم YouGlish للنطق في سياق، ثم Forvo إثراءً موسومًا بهذا التنبيه، والنطق الآلي متاح دائمًا لكل مصطلح.</div>');
+      }
+    }catch(e){}
+    return r;
+  };
+}
+var origGoGlossary=(typeof goGlossary==='function')?goGlossary:null;
+if(origGoGlossary){
+  window.goGlossary=function(){
+    var r=origGoGlossary.apply(this,arguments);
+    try{
+      softenPromise();
+      if(!$app.querySelector('[data-esp33-forvo]')){
+        var note=$app.querySelector('.note');
+        var html='<div class="esp33-note" data-esp33-forvo="1">'+FORVO_NOTE+'<br>للمصطلحات المركّبة (كلمتين فأكثر) يفتح زر Forvo نطق <b>أول كلمة فقط</b> — وهو موسوم بذلك على الزر نفسه.</div>';
+        if(note) note.insertAdjacentHTML('afterend',html); else $app.insertAdjacentHTML('afterbegin',html);
+      }
+      /* وسم زر المصطلح المركّب */
+      var btns=$app.querySelectorAll('button');
+      Array.prototype.forEach.call(btns,function(b){
+        var oc=b.getAttribute&&b.getAttribute('onclick');
+        if(oc&&oc.indexOf("'forvo'")>=0){
+          var term=String((b.dataset&&b.dataset.t)||'').replace(/\([^)]*\)/g,'').trim();
+          if(term.split(/\s+/).filter(Boolean).length>1) b.textContent='🗣️ نطق أول كلمة';
+        }
+      });
+    }catch(e){}
+    return r;
+  };
+}
+window.termNet=function(term,kind){
+  if(kind==='dict'){
+    goDictLive(String(term).replace(/\([^)]*\)/g,'').trim().split(/\s+/).slice(0,2).join(' '));
+    return;
+  }
+  if(kind==='yg'){
+    window.open(yg33(term),'_blank','noopener,noreferrer');
+    return;
+  }
+  if(kind==='forvo'){
+    var clean=String(term).replace(/\([^)]*\)/g,'').trim();
+    var words=clean.split(/\s+/).filter(Boolean);
+    window.open(forvo33(term),'_blank','noopener,noreferrer');
+    try{
+      if(words.length>1) toast('تنبيه: Forvo يفتح نطق أول كلمة فقط «'+words[0]+'» من المصطلح المركّب — وقد يطلب الموقع تحققًا أو يقف على بعض الشبكات. البديل: صوت القاموس وYouGlish والنطق الآلي هنا.');
+      else toast('Forvo موقع خارجي — قد يطلب تحققًا أو يقف على بعض الشبكات. البديل: صوت القاموس وYouGlish والنطق الآلي هنا.');
+    }catch(e){}
+  }
+};
+
+/* ---- بند ١١: فاتك تذكير ---- */
+function loadMissed(){
+  try{
+    var c=JSON.parse(localStorage.getItem(MISSED_KEY)||'{}');
+    if(!c||typeof c!=='object') c={};
+    if(!c.shown||typeof c.shown!=='object'){ var legacy=c; c={shown:legacy,dismissed:{}}; }
+    if(!c.dismissed||typeof c.dismissed!=='object') c.dismissed={};
+    return c;
+  }catch(e){ return {shown:{},dismissed:{}}; }
+}
+function saveMissed(c){
+  ['shown','dismissed'].forEach(function(k){
+    var keys=Object.keys(c[k]).sort();
+    while(keys.length>14) delete c[k][keys.shift()];
+  });
+  try{ localStorage.setItem(MISSED_KEY,JSON.stringify(c)); }catch(e){}
+}
+window.esp33MissedDismiss=function(slot){
+  var c=loadMissed(); c.dismissed[slot]=Date.now(); saveMissed(c);
+  try{ var b=$app.querySelector('[data-esp33-missed]'); if(b) b.remove(); }catch(e){}
+};
+function hourLabel(h){
+  var hh=((h+11)%12)+1;
+  return hh+':00 '+(h<12?'صباحًا':'مساءً');
+}
+function missedSlots(now){
+  now=now||new Date();
+  var out=[];
+  try{
+    if(typeof notifyCfg==='undefined'||!notifyCfg.enabled) return out;
+    if(typeof game!=='undefined'&&game.dailyDone===today33()) return out;
+    [notifyCfg.h1,notifyCfg.h2].forEach(function(h){
+      if(typeof h!=='number') return;
+      var slot=today33()+'-'+h;
+      var passed=now.getHours()>h||(now.getHours()===h&&now.getMinutes()>=2);
+      if(passed&&notifyCfg.lastSlot!==slot) out.push({h:h,slot:slot});
+    });
+  }catch(e){}
+  return out;
+}
+function missedCheck(){
+  try{
+    if($app.querySelector('[data-esp33-missed]')) return null;
+    var seen=loadMissed();
+    /* يُعاد الإظهار إن مسحت إعادةُ بناء الشاشة البانر — لا ينتهي إلا بإغلاق صريح */
+    var due=missedSlots().filter(function(s){return !seen.dismissed[s.slot];});
+    if(!due.length) return null;
+    var s=due[due.length-1];
+    seen.shown[s.slot]=Date.now();
+    saveMissed(seen);
+    var html='<div class="esp33-missed" data-esp33-missed="1">⏰ <b>فاتك تذكير الساعة '+esc33(hourLabel(s.h))+'</b> — جلستك القصيرة تنتظرك. التذكير داخل التطبيق لا يصل والمتصفح مغلق، فلا يضيع الموعد بصمت بعد اليوم: هذه الرسالة تظهر عند أول فتح بعد الموعد، مرة واحدة لكل موعد. <button class="alt" onclick="goDaily()">🎯 ابدأ تحدي اليوم</button> <button class="alt" onclick="esp33MissedDismiss(\''+s.slot+'\')">حسنًا</button></div>';
+    $app.insertAdjacentHTML('afterbegin',html);
+    return s;
+  }catch(e){ return null; }
+}
+try{
+  if(document.addEventListener){
+    document.addEventListener('visibilitychange',function(){
+      if(!document.hidden) missedCheck();
+    });
+  }
+}catch(e){}
+try{ setInterval(missedCheck,30000); }catch(e){}
+try{ setTimeout(missedCheck,600); }catch(e){}
+
+/* للاختبارات الآلية */
+window.espLive33={
+  cacheKey:CACHE_KEY,missedKey:MISSED_KEY,timeout:FETCH_TIMEOUT,
+  loadCache:loadCache,saveBBC:saveBBC,saveWiki:saveWiki,saveDict:saveDict,clearCache:clearCache,
+  fetchTimeout:fetchTimeout,reasonText:reasonText,fmtDate:fmtDate,
+  bbcHTML:bbcHTML,wikiHTML:wikiHTML,dictHTML:dictHTML,
+  missedSlots:missedSlots,missedCheck:missedCheck,hourLabel:hourLabel,
+  forvoNote:FORVO_NOTE
+};
 })();
 </script>
 </body>
