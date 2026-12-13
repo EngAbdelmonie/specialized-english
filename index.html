@@ -126,6 +126,11 @@ input[type=range]{width:100%;accent-color:var(--navy);height:38px;cursor:pointer
 #app .esp33-missed b{color:#5F2120}
 #app .esp33-small{display:block;font-size:13px;line-height:1.7;color:#2E4356;margin-top:6px}
 </style>
+<style>
+/* ===== v34: حزمة أمن القفل + منتصف الليل + تصدير اسم الشهادة ===== */
+#app .esp34-missed{background:#FDECEA;border:1px solid #C62828;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:right;font-size:15px;line-height:1.8;color:#5F2120}
+#app .esp34-missed b{color:#5F2120}
+</style>
 </head>
 <body>
 <header>
@@ -4796,6 +4801,203 @@ window.espLive33={
   bbcHTML:bbcHTML,wikiHTML:wikiHTML,dictHTML:dictHTML,
   missedSlots:missedSlots,missedCheck:missedCheck,hourLabel:hourLabel,
   forvoNote:FORVO_NOTE
+};
+})();
+</script>
+<script>
+/* ===== v34: حزمة أمن القفل + إصلاح منتصف الليل + تصدير اسم الشهادة =====
+   ١) قفل PIN: رفع PBKDF2-SHA256 من ١٢٠٬٠٠٠ إلى ١٥٠٬٠٠٠ جولة بملح
+      عشوائي جديد. القائم يُرحَّل عند أول فتح ناجح (أو تغيير كلمة سر
+      ناجح أو إعداد جديد) دون كسر الدخول الصحيح؛ وعند أي فشل في
+      الترحيل يبقى السجل القديم كما هو. التأخير التصاعدي القائم
+      (بعد ٣ محاولات: ٣٠ ثانية تتضاعف حتى ٥ دقائق) كما هو.
+      ملحوظة صدق: جهاز «مُتذكَّر» لا يُدخل كلمة السر فلا يمكن ترحيله
+      إلا عند أول فتح فعلي بها — لا كلمة سر متاحة قبل ذلك أصلًا.
+   ٢) منتصف الليل: «فاتك تذكير» تنظر أيضًا لموعد أمس القريب
+      (حتى ٣ ساعات مضت) مرة واحدة لكل موعد، دون إزعاج لمواعيد
+      أقدم أو إن أُنجز تحدي اليوم أو أمس.
+   ٣) اسم الشهادة esp8_cert_name (وتواريخها) داخل التصدير/الاستيراد
+      صراحة وبشكل متكرر آمن — ومفتاح Gemini وبيانات القفل خارج
+      التصدير دائمًا، وتُحذف دفاعيًا إن وُجدت في القائمة بأي سبب.
+   طبقة التفاف فقط — لا نشر في هذا الإصدار المحلي. */
+(function(){
+'use strict';
+var $app=document.getElementById('app');
+if(!$app) return;
+
+var TARGET_ITER=150000;
+var V2KEY='esp_lock_v2', HKEY='esp_lock_hash_v1';
+var MISSED_KEY='esp10_notify_missed';
+var CERT_NAME_KEY='esp8_cert_name', CERT_DATES_KEY='esp8_cert_dates';
+var NEVER_EXPORT=['esp2_gemini','esp_lock_v2','esp_lock_hash_v1','esp_lock_guard_v1',
+  'esp_lock_unlocked_v1','esp_lock_attempts_v1','esp_lock_wait_until_v1'];
+
+function esc34(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ---------- ٣) التصدير/الاستيراد ---------- */
+try{
+  if(typeof SYNC_KEYS!=='undefined' && Array.isArray(SYNC_KEYS)){
+    for(var i=SYNC_KEYS.length-1;i>=0;i--){
+      if(NEVER_EXPORT.indexOf(SYNC_KEYS[i])>=0) SYNC_KEYS.splice(i,1);
+    }
+    [CERT_NAME_KEY,CERT_DATES_KEY].forEach(function(k){
+      if(SYNC_KEYS.indexOf(k)<0) SYNC_KEYS.push(k);
+    });
+  }
+}catch(e){}
+
+/* ---------- ١) ترحيل القفل إلى ١٥٠ ألف جولة ---------- */
+function subtleOk(){ return !!(window.crypto&&crypto.subtle&&crypto.subtle.importKey&&crypto.subtle.deriveBits&&crypto.getRandomValues); }
+function b64(a){ var s=''; for(var i=0;i<a.length;i++){ s+=String.fromCharCode(a[i]); } return btoa(s); }
+function readV2(){ try{ var raw=localStorage.getItem(V2KEY); if(!raw) return null; var o=JSON.parse(raw); if(o&&o.salt&&o.hash&&o.iter) return o; }catch(e){} return null; }
+function readIter(){ var v=readV2(); return v?v.iter:0; }
+function needsUpgrade(){ var v=readV2(); return !v||v.iter<TARGET_ITER; }
+function derive34(pin,salt,iter){
+  return crypto.subtle.importKey('raw',new TextEncoder().encode('esp:'+pin),{name:'PBKDF2'},false,['deriveBits'])
+    .then(function(k){ return crypto.subtle.deriveBits({name:'PBKDF2',salt:salt,iterations:iter,hash:'SHA-256'},k,256); })
+    .then(function(bits){ return b64(new Uint8Array(bits)); });
+}
+/* تُستدعى فقط بعد إثبات صحة كلمة السر (فتح ناجح/تغيير ناجح/إعداد جديد).
+   عند الفشل لا يُمسّ السجل القائم إطلاقًا. */
+function upgradeLock(pin){
+  if(!pin||!subtleOk()) return Promise.resolve(false);
+  if(!needsUpgrade()) return Promise.resolve(false);
+  var salt=new Uint8Array(16); crypto.getRandomValues(salt);
+  return derive34(String(pin),salt,TARGET_ITER).then(function(h){
+    try{
+      localStorage.setItem(V2KEY,JSON.stringify({salt:b64(salt),hash:h,iter:TARGET_ITER}));
+      localStorage.removeItem(HKEY);
+    }catch(e){ return false; }
+    return true;
+  }).catch(function(){ return false; });
+}
+/* صيغة التأخير التصاعدي القائمة (للعرض/الاختبار — التنفيذ في طبقة القفل) */
+function waitSeconds(fails){
+  if(fails<3) return 0;
+  return Math.min(30*Math.pow(2,fails-3),300);
+}
+
+try{
+  var gate=document.getElementById('lockGate');
+  var btn=document.getElementById('lockBtn');
+  var pinEl=document.getElementById('lockPin');
+  if(gate&&btn&&pinEl&&typeof btn.onclick==='function'&&!btn.__esp34){
+    var origClick=btn.onclick;
+    var clickSeq=0;
+    btn.__esp34=true;
+    btn.onclick=function(ev){
+      var pin=pinEl.value?pinEl.value.trim():'';
+      var seq=++clickSeq; /* آخر ضغطة وحدها ترحّل — مؤقّت محاولة خاطئة سابقة لا يعمل أبدًا */
+      var r=origClick.call(btn,ev);
+      if(pin&&needsUpgrade()){
+        var tries=0;
+        var iv=setInterval(function(){
+          tries++;
+          if(seq!==clickSeq){ clearInterval(iv); pin=''; return; }
+          if(gate.style.display==='none'){
+            clearInterval(iv);
+            upgradeLock(pin).then(function(){ pin=''; });
+          }else if(tries>=60){ clearInterval(iv); pin=''; }
+        },100);
+      }else{ pin=''; }
+      return r;
+    };
+  }
+}catch(e){}
+
+try{
+  if(typeof window.espChangePasscode==='function'&&!window.espChangePasscode.__esp34){
+    var origChange=window.espChangePasscode;
+    var wrapped=function(cur,nw){
+      return origChange(cur,nw).then(function(ok){
+        if(!ok) return false;
+        return upgradeLock(String(nw)).then(function(){ return true; });
+      });
+    };
+    wrapped.__esp34=true;
+    window.espChangePasscode=wrapped;
+  }
+}catch(e){}
+
+/* ---------- ٢) فاتك تذكير: موعد أمس القريب بعد منتصف الليل ---------- */
+var WINDOW_MIN=180; /* حتى ٣ ساعات بعد الموعد — القريب فقط، دون إزعاج */
+function localDateStr(d){
+  var m=d.getMonth()+1, day=d.getDate();
+  return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(day<10?'0':'')+day;
+}
+function hourLabel34(h){
+  var hh=((h+11)%12)+1;
+  return hh+':00 '+(h<12?'صباحًا':'مساءً');
+}
+function yesterdaySlots(now){
+  now=now||new Date();
+  var out=[];
+  try{
+    if(typeof notifyCfg==='undefined'||!notifyCfg.enabled) return out;
+    var yest=new Date(now.getTime()-86400000);
+    var yStr=localDateStr(yest), tStr=localDateStr(now);
+    var utcToday=''; try{ utcToday=now.toISOString().slice(0,10); }catch(e){}
+    if(typeof game!=='undefined'&&game.dailyDone){
+      if(game.dailyDone===tStr||game.dailyDone===yStr||game.dailyDone===utcToday) return out;
+    }
+    [notifyCfg.h1,notifyCfg.h2].forEach(function(h){
+      if(typeof h!=='number'||h<0||h>23) return;
+      var slot=yStr+'-'+h;
+      var slotTime=new Date(yest.getFullYear(),yest.getMonth(),yest.getDate(),h,0,0,0);
+      var elapsedMin=(now.getTime()-slotTime.getTime())/60000;
+      if(elapsedMin>=2&&elapsedMin<=WINDOW_MIN&&notifyCfg.lastSlot!==slot){
+        out.push({h:h,slot:slot,yesterday:true});
+      }
+    });
+  }catch(e){}
+  return out;
+}
+function loadMissed34(){
+  try{
+    var c=JSON.parse(localStorage.getItem(MISSED_KEY)||'{}');
+    if(!c||typeof c!=='object') c={};
+    if(!c.shown||typeof c.shown!=='object'){ var legacy=c; c={shown:legacy,dismissed:{}}; }
+    if(!c.dismissed||typeof c.dismissed!=='object') c.dismissed={};
+    return c;
+  }catch(e){ return {shown:{},dismissed:{}}; }
+}
+function saveMissed34(c){
+  ['shown','dismissed'].forEach(function(k){
+    var keys=Object.keys(c[k]).sort();
+    while(keys.length>14) delete c[k][keys.shift()];
+  });
+  try{ localStorage.setItem(MISSED_KEY,JSON.stringify(c)); }catch(e){}
+}
+function missedCheck34(){
+  try{
+    if($app.querySelector('[data-esp33-missed]')) return null;
+    var seen=loadMissed34();
+    var due=yesterdaySlots().filter(function(s){return !seen.dismissed[s.slot];});
+    if(!due.length) return null;
+    var s=due[due.length-1];
+    seen.shown[s.slot]=Date.now();
+    saveMissed34(seen);
+    var html='<div class="esp33-missed esp34-missed" data-esp33-missed="1">⏰ <b>فاتك تذكير أمس الساعة '+esc34(hourLabel34(s.h))+'</b> — جلستك القصيرة تنتظرك. ظهرت لك مرة واحدة عند أول فتح بعد منتصف الليل حتى لا يضيع الموعد بصمت. <button class="alt" onclick="goDaily()">🎯 ابدأ تحدي اليوم</button> <button class="alt" onclick="esp33MissedDismiss(\''+s.slot+'\')">حسنًا</button></div>';
+    $app.insertAdjacentHTML('afterbegin',html);
+    return s;
+  }catch(e){ return null; }
+}
+try{
+  if(document.addEventListener){
+    document.addEventListener('visibilitychange',function(){
+      if(!document.hidden) missedCheck34();
+    });
+  }
+}catch(e){}
+try{ setInterval(missedCheck34,30000); }catch(e){}
+try{ setTimeout(missedCheck34,900); }catch(e){}
+
+/* للاختبارات الآلية */
+window.esp34={
+  targetIter:TARGET_ITER,windowMin:WINDOW_MIN,
+  readIter:readIter,needsUpgrade:needsUpgrade,upgradeLock:upgradeLock,
+  waitSeconds:waitSeconds,yesterdaySlots:yesterdaySlots,missedCheck34:missedCheck34,
+  neverExport:NEVER_EXPORT.slice()
 };
 })();
 </script>
