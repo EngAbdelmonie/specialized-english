@@ -131,6 +131,15 @@ input[type=range]{width:100%;accent-color:var(--navy);height:38px;cursor:pointer
 #app .esp34-missed{background:#FDECEA;border:1px solid #C62828;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:right;font-size:15px;line-height:1.8;color:#5F2120}
 #app .esp34-missed b{color:#5F2120}
 </style>
+<style>
+/* ===== v35: تعمّق تخصصي اختياري «سلامة C1» ===== */
+#app .esp35-entry{border:2px solid #B7791F;background:#FFFDF6}
+#app .esp35-entry h3{color:#0A2E4F}
+#app .esp35-honest{background:#FFF7E6;border:1px solid #D9A62E;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:right;font-size:14px;line-height:1.8;color:#5C4300}
+#app .esp35-sent{border-right:4px solid #B7791F}
+#app .esp35-rubric{display:flex;gap:8px;align-items:flex-start;margin:8px 0;line-height:1.8;color:#0A2E4F}
+#app .esp35-rubric input{width:auto;margin-top:6px;flex:0 0 auto}
+</style>
 </head>
 <body>
 <header>
@@ -4998,6 +5007,433 @@ window.esp34={
   readIter:readIter,needsUpgrade:needsUpgrade,upgradeLock:upgradeLock,
   waitSeconds:waitSeconds,yesterdaySlots:yesterdaySlots,missedCheck34:missedCheck34,
   neverExport:NEVER_EXPORT.slice()
+};
+})();
+</script>
+<script>
+/* ===== v35: تعمّق تخصصي اختياري «سلامة C1» (بند الفجوة ١٥ — اعتماد المالك 2026-12-13) =====
+   دمج تجربة سلامة C1 المعتمدة: مشهد scene_safety_2 + محادثة rp_safety_1
+   + ٨ جمل C1 سلامة + مهمة موجهة، كوحدة تعمّق اختيارية في مسار السلامة
+   عند مستوى C1. تصريح صادق على الوجه: اختيارية، لا تمنع بوابة عبور C1،
+   لا تُسقط شهادة قائمة، ليست اعتمادًا رسميًا.
+   بنك جمل C1: تُضاف الجمل الثماني إلى C1_SENTENCES فيصير ١٢ جملة — يغذّي
+   تمرين نطق C1 واختبار عبور C1 من نفس البنك كما كان، دون مسّ منطق
+   البوابة (levelDone/examPassed/≥٧٠٪) أو الشهادات أو عتبة الوحدة
+   (٣ جمل ناجحة)؛ تغيّر فقط اسم الوحدة المعروض ليوافق حجم البنك الجديد.
+   تقدّم الوحدة في esp11_c1_safety على الجهاز ويدخل التصدير/المزامنة؛
+   مفتاح Gemini وبيانات القفل خارج التصدير دائمًا (حذف دفاعي مكرر).
+   لا تُستدعى completeUnit للوحدة الاختيارية — لا أثر لها في وحدات
+   المستوى أو سلّم التخصص أو الشهادات. طبقة التفاف فقط. */
+(function(){
+'use strict';
+var $app=document.getElementById('app');
+if(!$app) return;
+
+var DATA={"meta":{"id":"c1_safety_pilot","track":"safety","level":"C1","titleAr":"تعمّق تخصصي: السلامة C1","titleEn":"Safety C1 — Leading the Conversation","optional":true,"honestyAr":"وحدة تعمّق اختيارية: لا تمنع بوابة عبور C1، ولا تُسقط شهادة قائمة، ولا تساوي اعتمادًا مهنيًا أو لغويًا رسميًا. محتوى السلامة ممارسة مهنية عامة، وليس نصًا نظاميًا ملزمًا.","audienceAr":"للمهندس الذي تجاوز الأساسيات ويريد أن يقود اجتماعًا، ويدافع عن توصية، ويكتب تقريرًا مقنعًا بالإنجليزية."},"scene":{"id":"scene_safety_2","titleAr":"مشهد استماع: اجتماع مراجعة حادث وشيك","titleEn":"The Near-Miss Review Meeting","introAr":"اسمع أولًا والنص مخفي، ثم أظهر النص وقارن ما فهمته. الموقف: حمل معلّق تأرجح فوق منطقة عمل، ولم يُصب أحد — لكن الفريق يراجع ما حدث بجدية قبل أن يتكرر بما هو أسوأ.","settingAr":"قاعة اجتماعات الموقع، صباح اليوم التالي لحادث وشيك أثناء عملية رفع.","roles":[{"name":"Sarah","roleAr":"مديرة العمليات — ترأس الاجتماع","roleEn":"Operations Manager"},{"name":"Omar","roleAr":"قائد السلامة — يقود التحقيق","roleEn":"HSE Lead"},{"name":"David","roleAr":"مدير المقاول — مسؤول عن فريق الرفع","roleEn":"Contractor Manager"},{"name":"Khalid","roleAr":"مشرف الرفع — كان حاضرًا وقت الحادث","roleEn":"Lifting Supervisor"}],"lines":[{"speaker":"Sarah","en":"Thank you all for coming at short notice. Before we discuss blame — which helps no one — I want us to understand exactly how a suspended load came to swing over an occupied work area.","ar":"شكرًا لحضوركم في وقت قصير. قبل أن نتحدث عن اللوم — وهو لا يفيد أحدًا — أريد أن نفهم بدقة كيف تأرجح حمل معلّق فوق منطقة عمل مشغولة."},{"speaker":"Omar","en":"The sequence is clear. The load was lifted at 10:40, the tag line was released too early, and a gust of wind pushed the load beyond the exclusion zone. Nobody was injured, but that was luck, not control.","ar":"التسلسل واضح. رُفع الحمل في العاشرة وأربعين دقيقة، وحُرّر حبل التوجيه مبكرًا جدًا، فدفعت هبّة ريح الحمل خارج منطقة الاستبعاد. لم يُصب أحد، لكن ذلك كان حظًا لا تحكّمًا."},{"speaker":"Khalid","en":"To be fair, the wind readings were within limits when we started. What changed was the pressure to finish before the concrete trucks arrived.","ar":"إنصافًا، كانت قراءات الريح ضمن الحدود عندما بدأنا. ما تغيّر هو الضغط لإنهاء العمل قبل وصول شاحنات الخرسانة."},{"speaker":"David","en":"I accept that my team felt that pressure, but I would push back on the suggestion that supervision was absent. Khalid was on the radio throughout.","ar":"أقرّ بأن فريقي شعر بذلك الضغط، لكنني أعترض على الإيحاء بأن الإشراف كان غائبًا. كان خالد على اللاسلكي طوال الوقت."},{"speaker":"Omar","en":"Supervision was present, David, but presence is not the same as intervention. The real question is why nobody felt able to call a stop when the conditions changed.","ar":"الإشراف كان حاضرًا يا ديفيد، لكن الحضور ليس كالتدخّل. السؤال الحقيقي: لماذا لم يشعر أحد أنه قادر على إيقاف العمل عندما تغيّرت الظروف؟"},{"speaker":"Sarah","en":"That is the root cause I am interested in. Equipment did not fail us; our decision-making did. What do you recommend, Omar?","ar":"هذا هو السبب الجذري الذي يهمني. المعدات لم تخذلنا؛ اتخاذنا للقرار هو الذي خذلنا. ما توصيتك يا عمر؟"},{"speaker":"Omar","en":"Three actions. First, no lift proceeds without a named person authorised to stop it, regardless of schedule. Second, wind limits are checked again immediately before the lift, not only at the toolbox talk. Third, we brief every crew this week on stop-work authority — and we mean it.","ar":"ثلاثة إجراءات. أولًا: لا تتم أي عملية رفع دون شخص مُسمّى مخوّل بإيقافها، مهما كان الجدول. ثانيًا: تُفحص حدود الريح مجددًا قبل الرفع مباشرة، لا في اجتماع السلامة الصباحي فقط. ثالثًا: نوجّه كل الفرق هذا الأسبوع بشأن صلاحية إيقاف العمل — ونعني ذلك جديًا."},{"speaker":"David","en":"The second action will slow us down, but I can live with it if the readings are taken at the lift point rather than at the site office.","ar":"الإجراء الثاني سيبطئنا، لكنني أستطيع قبوله إذا أُخذت القراءات عند نقطة الرفع لا عند مكتب الموقع."},{"speaker":"Omar","en":"Agreed — that is actually more defensible. I will update the lifting plan accordingly and circulate it for comment by Thursday.","ar":"متفق — وهذا في الحقيقة أكثر قابلية للدفاع عنه. سأحدّث خطة الرفع بناءً على ذلك وأعمّمها للتعليق بحلول الخميس."},{"speaker":"Sarah","en":"Good. Each action needs an owner and a close-out date, and I want evidence of completion, not just an email saying it is done. We reconvene in two weeks to verify.","ar":"جيد. كل إجراء يحتاج مسؤولًا وتاريخ إغلاق، وأريد دليل إنجاز، لا مجرد بريد يقول إنه تم. نجتمع مجددًا بعد أسبوعين للتحقق."},{"speaker":"Khalid","en":"For what it is worth, my crew will welcome this. Nobody enjoys being the person who almost caused an accident.","ar":"ومهما كانت قيمة رأيي، فريقي سيرحّب بهذا. لا أحد يستمتع بأن يكون الشخص الذي كاد يتسبب في حادث."},{"speaker":"Sarah","en":"Then let us make sure the lesson outlives the incident. Omar, please issue the minutes today, with actions, owners and dates.","ar":"إذن لنتأكد أن الدرس يعيش أطول من الحادث. عمر، من فضلك أصدر محضر الاجتماع اليوم، بالإجراءات والمسؤولين والتواريخ."}],"comp":[{"q":"لماذا يقول عمر إن عدم إصابة أحد كان «حظًا لا تحكّمًا»؟","opts":["لأن المعدات كانت جديدة","لأن الحمل خرج عن منطقة الاستبعاد رغم الإجراءات","لأن الاجتماع عُقد بسرعة","لأن الريح توقفت فجأة"],"correct":1,"whyAr":"الحمل تأرجح فوق منطقة مشغولة؛ السلامة تحققت بالصدفة لا بفاعلية الضوابط."},{"q":"ما الاعتراض الذي قدّمه ديفيد؟","opts":["أن الريح لم تكن قوية","أن الإشراف لم يكن غائبًا لأن خالد كان على اللاسلكي","أن الاجتماع غير ضروري","أن خطة الرفع مكتملة"],"correct":1,"whyAr":"ديفيد قبل ضغط الجدول لكنه رفض فكرة غياب الإشراف."},{"q":"ما السبب الجذري كما حدّدته سارة وعمر؟","opts":["عطل في الرافعة","نقص عدد العمال","ضعف اتخاذ القرار وعدم إيقاف العمل عند تغيّر الظروف","سوء حالة الطقس وحده"],"correct":2,"whyAr":"المشكلة في القرار والتدخّل، لا في المعدات."},{"q":"ما شرط سارة لإغلاق الإجراءات التصحيحية؟","opts":["بريد إلكتروني يؤكد الإنجاز","مسؤول وتاريخ إغلاق ودليل إنجاز وتحقق بعد أسبوعين","موافقة المقاول وحده","انتهاء أعمال الخرسانة"],"correct":1,"whyAr":"طلبت مسؤولًا وتاريخًا ودليلًا واجتماع تحقق — لا مجرد تأكيد بالبريد."}],"terms":[["exclusion zone","إكسكلُوجن زون","منطقة الاستبعاد (يُمنع دخولها أثناء الرفع)","No one may enter the exclusion zone while the load is suspended.","لا يجوز لأحد دخول منطقة الاستبعاد بينما الحمل معلّق."],["tag line","تاغ لاين","حبل توجيه الحمل","Keep hold of the tag line until the load is landed.","أمسك حبل التوجيه حتى يستقر الحمل على الأرض."],["root cause","روت كوز","السبب الجذري","We will not close this report until the root cause is established.","لن نغلق هذا التقرير حتى يُحدَّد السبب الجذري."],["stop-work authority","ستوب وورك أوثورِتي","صلاحية إيقاف العمل","Every worker here has stop-work authority, without exception.","لكل عامل هنا صلاحية إيقاف العمل، دون استثناء."],["close-out date","كلوز آوت ديت","تاريخ إغلاق الإجراء","Each action needs an owner and a close-out date.","كل إجراء يحتاج مسؤولًا وتاريخ إغلاق."],["defensible","ديفينسِبل","قابل للدفاع عنه (مهنيًا/قانونيًا)","A decision is defensible when the reasoning is documented.","يكون القرار قابلًا للدفاع عنه عندما تُوثَّق أسبابه."],["near miss","نير ميس","حادث وشيك (كاد يقع)","A near miss is a free lesson — if we choose to learn it.","الحادث الوشيك درس مجاني — إن اخترنا أن نتعلمه."],["toolbox talk","تولبوكس توك","اجتماع سلامة قصير قبل العمل","Today’s toolbox talk covers lifting in high winds.","اجتماع السلامة اليوم يتناول الرفع في الرياح القوية."]]},"roleplay":{"id":"rp_safety_1","titleAr":"محادثة تفاعلية: اعرض نتائج التحقيق ودافع عن توصياتك","titleEn":"Defending Your Recommendations","introAr":"أنت قائد السلامة. تعرض نتائج تحقيق الحادث الوشيك أمام مدير المشروع، الذي يقلق بشأن التكلفة والجدول. اختر الرد الأكثر مهنية وإقناعًا في كل خطوة.","steps":[{"sys_en":"Omar, I have read your report. Frankly, stopping lifts whenever the wind picks up will cost us days we do not have.","sys_ar":"عمر، قرأت تقريرك. بصراحة، إيقاف عمليات الرفع كلما اشتدت الريح سيكلّفنا أيامًا لا نملكها.","choices":[{"en":"With respect, the alternative costs more. One dropped load would stop this project for months, not days — and that is before we count the human cost.","ar":"مع الاحترام، البديل يكلّف أكثر. حمل واحد ساقط سيوقف هذا المشروع شهورًا لا أيامًا — وذلك قبل أن نحسب الكلفة البشرية.","good":true,"react_en":"The director pauses. You have reframed the cost without raising your voice.","react_ar":"توقف المدير. لقد أعدت تأطير الكلفة دون أن ترفع صوتك."},{"en":"Safety is more important than your schedule. That is the rule.","ar":"السلامة أهم من جدولك. هذه هي القاعدة.","good":false,"react_en":"True, but stated as a slogan it invites an argument rather than a decision.","react_ar":"صحيح، لكنه كشعار يدعو إلى جدال لا إلى قرار."},{"en":"Perhaps we could apply the limit only when an auditor is expected.","ar":"ربما نطبّق الحد فقط عندما نتوقع حضور مدقق.","good":false,"react_en":"That would destroy your credibility — and it is exactly the culture that caused the near miss.","react_ar":"ذلك يدمّر مصداقيتك — وهو بالضبط الثقافة التي سبّبت الحادث الوشيك."}]},{"sys_en":"Your report blames decision-making, not the crew. Are you letting the contractor off the hook?","sys_ar":"تقريرك يلوم اتخاذ القرار لا الطاقم. هل تعفي المقاول من المسؤولية؟","choices":[{"en":"Not at all. The contractor owns three of the five actions, with dates. But if we only punish individuals, the next crew inherits the same pressure and repeats the same mistake.","ar":"إطلاقًا. المقاول مسؤول عن ثلاثة من الإجراءات الخمسة، بتواريخ محددة. لكن إن عاقبنا الأفراد فقط، ورث الطاقم التالي الضغط نفسه وكرر الخطأ نفسه.","good":true,"react_en":"Accountability and systems thinking in one answer. The director nods.","react_ar":"مساءلة وتفكير منظومي في إجابة واحدة. أومأ المدير موافقًا."},{"en":"The crew did nothing wrong, so there is nothing to discuss.","ar":"الطاقم لم يخطئ في شيء، فلا شيء لمناقشته.","good":false,"react_en":"Overstated. The tag line was released early; denying it weakens the report.","react_ar":"مبالغة. حبل التوجيه حُرّر مبكرًا؛ وإنكار ذلك يضعف التقرير."},{"en":"We should fine the contractor heavily so others learn.","ar":"يجب أن نغرّم المقاول بشدة ليتعلم الآخرون.","good":false,"react_en":"Punishment without fixing the system teaches concealment, not safety.","react_ar":"العقاب دون إصلاح النظام يعلّم الإخفاء لا السلامة."}]},{"sys_en":"What evidence will you bring me in two weeks to prove these actions actually happened?","sys_ar":"ما الدليل الذي ستجلبه لي بعد أسبوعين لتثبت أن هذه الإجراءات حدثت فعلًا؟","choices":[{"en":"Attendance sheets from the briefings, the revised lifting plan signed by both parties, and wind logs taken at the lift point for every lift since today.","ar":"كشوف حضور التوجيهات، وخطة الرفع المعدّلة موقعة من الطرفين، وسجلات ريح مأخوذة عند نقطة الرفع لكل عملية رفع منذ اليوم.","good":true,"react_en":"Specific, verifiable evidence. This is what close-out means.","react_ar":"دليل محدد قابل للتحقق. هذا هو معنى الإغلاق."},{"en":"I will ask the contractor to confirm by email.","ar":"سأطلب من المقاول التأكيد بالبريد الإلكتروني.","good":false,"react_en":"An email is a claim, not evidence — the very weakness Sarah flagged.","react_ar":"البريد ادعاء لا دليل — وهو بالضبط الضعف الذي نبّهت إليه سارة."},{"en":"You will have to trust my judgement on this one.","ar":"سيتعين عليك أن تثق بحكمي في هذا الأمر.","good":false,"react_en":"Trust is earned through evidence, especially after a near miss.","react_ar":"الثقة تُكتسب بالدليل، خاصة بعد حادث وشيك."}]},{"sys_en":"One more concern: if every worker can stop the job, what prevents abuse of that authority?","sys_ar":"قلق أخير: إذا كان كل عامل يستطيع إيقاف العمل، فما الذي يمنع إساءة استخدام هذه الصلاحية؟","choices":[{"en":"In practice, the greater risk is silence, not abuse. Every stop is reviewed the same day, so genuine concerns are thanked and misunderstandings become training.","ar":"عمليًا، الخطر الأكبر هو الصمت لا الإساءة. كل إيقاف يُراجع في اليوم نفسه، فتُشكر المخاوف الحقيقية وتتحول حالات سوء الفهم إلى تدريب.","good":true,"react_en":"You answered the fear directly and showed the control that sits behind the authority.","react_ar":"أجبت عن الخوف مباشرة وأظهرت الضابط الذي يقف خلف الصلاحية."},{"en":"Anyone who stops work without a good reason will be disciplined.","ar":"من يوقف العمل دون سبب وجيه سيُعاقب.","good":false,"react_en":"That threat would silence exactly the voices you need to hear.","react_ar":"هذا التهديد سيُسكت بالضبط الأصوات التي تحتاج إلى سماعها."},{"en":"It has never been abused anywhere, so we need not discuss it.","ar":"لم يُسأ استخدامها في أي مكان قط، فلا حاجة لمناقشتها.","good":false,"react_en":"An absolute claim you cannot support. Directors notice that.","react_ar":"ادعاء مطلق لا تستطيع دعمه. المديرون يلاحظون ذلك."}]},{"sys_en":"Very well. I approve the recommendations. How will you communicate them to the crews?","sys_ar":"حسنًا. أعتمد التوصيات. كيف ستبلّغها إلى الفرق؟","choices":[{"en":"In person, at tomorrow’s toolbox talks, in plain language — what happened, what changes, and what I need from each of them. The written plan follows the conversation, not the other way round.","ar":"شخصيًا، في اجتماعات السلامة غدًا، بلغة بسيطة — ما حدث، وما الذي يتغير، وما أحتاجه من كل منهم. الخطة المكتوبة تتبع الحوار، لا العكس.","good":true,"react_en":"Clear, human, and in the right order. The meeting ends with your credibility intact.","react_ar":"واضح وإنساني وبالترتيب الصحيح. انتهى الاجتماع ومصداقيتك سليمة."},{"en":"I will pin the revised plan on the notice board.","ar":"سأعلّق الخطة المعدّلة على لوحة الإعلانات.","good":false,"react_en":"A notice board changes paper, not behaviour.","react_ar":"لوحة الإعلانات تغيّر الورق لا السلوك."},{"en":"The contractor can cascade it however they see fit.","ar":"يمكن للمقاول تعميمها كما يراه مناسبًا.","good":false,"react_en":"Delegating the message delegates the culture with it.","react_ar":"تفويض الرسالة يفوّض الثقافة معها."}]}]},"sentences":[{"id":"c1s_1","en":"Had the permit been revalidated after the shift change, the conflicting activities would never have overlapped.","ar":"لو أُعيد اعتماد تصريح العمل بعد تغيير الوردية، لما تداخلت الأنشطة المتعارضة أبدًا.","structureAr":"شرطي معكوس (Had + فاعل + تصريف ثالث) — صياغة رسمية للتقارير بدل If.","usageAr":"في تقارير التحقيق لبيان ما كان سيمنع الحادث."},{"id":"c1s_2","en":"Not until the audit findings were published did senior management grasp the scale of the backlog.","ar":"لم تدرك الإدارة العليا حجم الأعمال المتراكمة إلا بعد نشر نتائج التدقيق.","structureAr":"قلب بعد ظرف نفي في أول الجملة (Not until ... did ...).","usageAr":"لإبراز لحظة التحول في عرض أو تقرير."},{"id":"c1s_3","en":"What distinguishes a mature safety culture is not the absence of incidents, but the speed with which weak signals are escalated.","ar":"ما يميّز ثقافة سلامة ناضجة ليس غياب الحوادث، بل سرعة تصعيد الإشارات الضعيفة.","structureAr":"جملة اسمية مصدرية (What ... is ...) للتركيز على الفكرة الأهم.","usageAr":"في الافتتاحيات والعروض أمام الإدارة."},{"id":"c1s_4","en":"The evidence suggests, albeit tentatively, that fatigue rather than competence was the decisive factor.","ar":"تشير الأدلة، وإن كان ذلك بحذر، إلى أن الإرهاق لا الكفاءة كان العامل الحاسم.","structureAr":"تحوّط أكاديمي (suggests / albeit tentatively) — دقة دون جزم زائد.","usageAr":"عند عرض استنتاج لم يكتمل دليله بعد."},{"id":"c1s_5","en":"Having reviewed the lifting plan, the appointed person suspended the operation pending calmer conditions.","ar":"بعد مراجعة خطة الرفع، أوقف الشخص المعيّن العملية بانتظار ظروف أهدأ.","structureAr":"عبارة مشاركة (Having + تصريف ثالث) لربط فعلين بفاعل واحد باختصار.","usageAr":"في سرد تسلسل الأحداث في تقرير."},{"id":"c1s_6","en":"It was agreed that no corrective action would be closed without photographic evidence and a named owner.","ar":"اتُّفق على ألا يُغلق أي إجراء تصحيحي دون دليل مصوّر ومسؤول مُسمّى.","structureAr":"مبني للمجهول تقريري (It was agreed that ...) — لغة محاضر الاجتماعات.","usageAr":"في محاضر الاجتماعات وقرارات اللجان."},{"id":"c1s_7","en":"Although the contractor met the letter of the procedure, the underlying risk remained largely unaddressed.","ar":"رغم أن المقاول التزم بحرف الإجراء، ظل الخطر الكامن دون معالجة إلى حد كبير.","structureAr":"تنازل وتباين (Although ... remained ...) — نقد مهني هادئ.","usageAr":"في تقارير التدقيق لتمييز الامتثال الشكلي عن السلامة الحقيقية."},{"id":"c1s_8","en":"It is essential that every high-risk task be supervised by someone with the authority to stop it.","ar":"من الضروري أن تُشرَف كل مهمة عالية الخطورة من شخص يملك صلاحية إيقافها.","structureAr":"صيغة الطلب الرسمية (It is essential that ... be ...) — توصيات ملزمة بأدب.","usageAr":"في التوصيات والسياسات الداخلية."}],"mission":{"id":"c1_safety_mission","titleAr":"مهمة موجهة: من مصدر مهني إلى عرضك الخاص","titleEn":"Guided Mission: Read, Summarise, Present","introAr":"مهمة خارجية موجهة تربط التطبيق بمصادر مهنية حقيقية. اختر مصدرًا عامًا واحدًا في السلامة — مثل إرشادات هيئات السلامة المهنية العامة (HSE البريطانية أو OSHA الأمريكية أو منظمة العمل الدولية ILO) — في موضوع يهمك: الرفع، العمل على ارتفاع، أو إدارة المقاولين.","stepsAr":["اقرأ أو استمع ١٠ دقائق في المصدر الذي اخترته، ودوّن ٥ مصطلحات جديدة بمعانيها.","اكتب ملخصًا من ١٢٠ إلى ١٥٠ كلمة بالإنجليزية: ما الخطر؟ ما الضوابط؟ ما الذي ستطبّقه في موقعك؟","قدّم ملخصك صوتيًا في دقيقتين دون قراءة حرفية — سجّل نفسك إن استطعت واستمع.","قيّم نفسك بالمعايير أسفله بصدق، ودوّن نقطة واحدة للتحسين في المرة القادمة."],"rubricAr":["استخدمت ٣ مصطلحات مهنية جديدة على الأقل استخدامًا صحيحًا.","لخّصت الفكرة بأسلوبك لا بنسخ جمل المصدر.","ذكرت تطبيقًا عمليًا واحدًا في موقع عمل حقيقي.","تحدثت دقيقتين دون توقف طويل أو قراءة حرفية."],"noteAr":"لا يُرفع ملخصك إلى أي خادم في هذا النموذج؛ يبقى على جهازك. عند الدمج لاحقًا تُربط المهمة بمسار مهمة C1 الخارجية القائمة توجيهًا لا إلغاءً."}};
+var KEY='esp11_c1_safety';
+var NEVER_EXPORT=['esp2_gemini','esp_lock_v2','esp_lock_hash_v1','esp_lock_guard_v1',
+  'esp_lock_unlocked_v1','esp_lock_attempts_v1','esp_lock_wait_until_v1'];
+
+function esc35(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function unlocked(){ try{ return typeof levelUnlocked==='function'&&levelUnlocked('C1'); }catch(e){ return false; } }
+function say(t){ try{ if(typeof speak==='function') speak(t); }catch(e){} }
+function xp(n,why){ try{ if(typeof addXP==='function') addXP(n,why); }catch(e){} }
+function note(t){ try{ if(typeof toast==='function') toast(t); }catch(e){} }
+
+/* ---------- التقدّم المحلي + التصدير/المزامنة ---------- */
+function defaults(){ return {scene:{done:false,correct:0,total:DATA.scene.comp.length,ts:0},
+  rp:{done:false,good:0,total:DATA.roleplay.steps.length,ts:0},
+  sentences:{}, mission:{done:false,summary:'',rubric:[],ts:0}}; }
+function load(){
+  var d=defaults();
+  try{
+    var o=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(o&&typeof o==='object'){
+      if(o.scene&&typeof o.scene==='object') d.scene={done:!!o.scene.done,correct:+o.scene.correct||0,total:DATA.scene.comp.length,ts:+o.scene.ts||0};
+      if(o.rp&&typeof o.rp==='object') d.rp={done:!!o.rp.done,good:+o.rp.good||0,total:DATA.roleplay.steps.length,ts:+o.rp.ts||0};
+      if(o.sentences&&typeof o.sentences==='object') d.sentences=o.sentences;
+      if(o.mission&&typeof o.mission==='object') d.mission={done:!!o.mission.done,summary:String(o.mission.summary||'').slice(0,4000),
+        rubric:Array.isArray(o.mission.rubric)?o.mission.rubric.map(function(x){return !!x;}):[],ts:+o.mission.ts||0};
+    }
+  }catch(e){}
+  return d;
+}
+function save(p){ try{ localStorage.setItem(KEY,JSON.stringify(p)); }catch(e){} return p; }
+function summary(){
+  var p=load();
+  var sDone=DATA.sentences.filter(function(s){return !!p.sentences[s.id];}).length;
+  var parts=(p.scene.done?1:0)+(p.rp.done?1:0)+(sDone===DATA.sentences.length?1:0)+(p.mission.done?1:0);
+  return {parts:parts,totalParts:4,sentencesDone:sDone,sentencesTotal:DATA.sentences.length,progress:p};
+}
+try{
+  if(typeof SYNC_KEYS!=='undefined'&&Array.isArray(SYNC_KEYS)){
+    for(var i=SYNC_KEYS.length-1;i>=0;i--){
+      if(NEVER_EXPORT.indexOf(SYNC_KEYS[i])>=0) SYNC_KEYS.splice(i,1);
+    }
+    if(SYNC_KEYS.indexOf(KEY)<0) SYNC_KEYS.push(KEY);
+  }
+}catch(e){}
+
+/* ---------- بنك جمل C1: ٤ + ٨ = ١٢ (بلا مسّ بمنطق البوابة/الشهادات) ---------- */
+function bankSize(){ try{ return (typeof C1_SENTENCES!=='undefined'&&Array.isArray(C1_SENTENCES))?C1_SENTENCES.length:0; }catch(e){ return 0; } }
+try{
+  if(typeof C1_SENTENCES!=='undefined'&&Array.isArray(C1_SENTENCES)){
+    DATA.sentences.forEach(function(s){
+      var exists=C1_SENTENCES.some(function(x){return x&&x[0]===s.en;});
+      if(!exists) C1_SENTENCES.push([s.en,s.ar]);
+    });
+  }
+}catch(e){}
+
+/* اسم وحدة نطق C1 يوافق البنك الجديد — نفس المعرّف والعتبة، عرض فقط */
+try{
+  if(typeof unitsFor==='function'&&!unitsFor.__esp35){
+    var origUnitsFor=unitsFor;
+    var wrappedUnitsFor=function(lv){
+      var us=origUnitsFor(lv);
+      if(lv==='C1') us=us.map(function(u){
+        return u.id==='c1_speak'?{id:u.id,name:'🎙️ نطق جمل C1 (٣ ناجحة على الأقل من بنك '+bankSize()+' جملة)'}:u;
+      });
+      return us;
+    };
+    wrappedUnitsFor.__esp35=true;
+    unitsFor=wrappedUnitsFor;
+    if(typeof window!=='undefined') window.unitsFor=wrappedUnitsFor;
+  }
+}catch(e){}
+
+/* خريطة مهارات السلامة عند C1: صار فيها محتوى خاص اختياري — تصريح محدّث */
+try{
+  if(typeof trackSkillsHTML==='function'&&!trackSkillsHTML.__esp35){
+    var origSkills=trackSkillsHTML;
+    var wrappedSkills=function(sec,lv){
+      if(sec==='safety'&&lv==='C1'){
+        return '<p style="margin:8px 0"><b>🗺️ خريطة مهارات هذا المستوى في التخصص:</b> '+
+          '<span class="stat">🎧 استماع ✅</span> <span class="stat">🎭 محادثة ✅</span> '+
+          '<span class="stat">🎙️ جمل C1 سلامة ✅</span> <span class="stat">🌐 مهمة موجهة ✅</span> '+
+          '<span class="muted">— وحدة تعمّق اختيارية «سلامة C1» أسفل صفحة التخصص، بجانب محتوى C1 المشترك في القلب المشترك.</span></p>';
+      }
+      return origSkills(sec,lv);
+    };
+    wrappedSkills.__esp35=true;
+    trackSkillsHTML=wrappedSkills;
+    if(typeof window!=='undefined') window.trackSkillsHTML=wrappedSkills;
+  }
+}catch(e){}
+
+/* ---------- نقطة الدخول: بطاقة في صفحة تخصص السلامة ---------- */
+function entryHTML(){
+  var s=summary();
+  var un=unlocked();
+  return '<div class="card esp35-entry" data-esp35-entry="1">'+
+    '<h3>🦺 تعمّق تخصصي اختياري: السلامة C1</h3>'+
+    '<p class="muted">'+esc35(DATA.meta.audienceAr)+'</p>'+
+    '<p class="esp35-honest">ℹ️ '+esc35(DATA.meta.honestyAr)+'</p>'+
+    '<p>تقدّمك فيها: <b>'+s.parts+' من '+s.totalParts+' أجزاء</b>'+
+    ' · المشهد '+(s.progress.scene.done?'✅':'⬜')+
+    ' · المحادثة '+(s.progress.rp.done?'✅':'⬜')+
+    ' · الجمل '+s.sentencesDone+'/'+s.sentencesTotal+
+    ' · المهمة '+(s.progress.mission.done?'✅':'⬜')+'</p>'+
+    (un?'<button class="big" onclick="esp35Home()">▶ ادخل وحدة سلامة C1</button>'
+       :'<button class="big" disabled>🔒 تُفتح عند فتح مستوى C1 (إتمام B2 واجتياز بوابته)</button>')+
+    '</div>';
+}
+try{
+  if(typeof goSection==='function'&&!goSection.__esp35){
+    var origGoSection=goSection;
+    var wrappedGoSection=function(sec){
+      var r=origGoSection(sec);
+      try{
+        if(sec==='safety'&&$app.insertAdjacentHTML&&!$app.querySelector('[data-esp35-entry]')){
+          $app.insertAdjacentHTML('beforeend',entryHTML());
+        }
+      }catch(e){}
+      return r;
+    };
+    wrappedGoSection.__esp35=true;
+    goSection=wrappedGoSection;
+    if(typeof window!=='undefined') window.goSection=wrappedGoSection;
+  }
+}catch(e){}
+
+/* ---------- شاشات الوحدة ---------- */
+function head(titleEn){
+  return '<button class="alt" onclick="esp35Home()">⬅ وحدة سلامة C1</button>'+
+    '<h2>🦺 '+esc35(DATA.meta.titleAr)+'</h2>'+
+    (titleEn?'<p class="muted en" dir="ltr" style="text-align:left">'+esc35(titleEn)+'</p>':'')+
+    '<p class="esp35-honest">ℹ️ '+esc35(DATA.meta.honestyAr)+'</p>';
+}
+function scrollTop(){ try{ window.scrollTo(0,0); }catch(e){} }
+
+window.esp35Home=function(){
+  if(!unlocked()){ note('🔒 تُفتح وحدة سلامة C1 عند فتح مستوى C1'); return; }
+  var s=summary(), p=s.progress;
+  $app.innerHTML='<button class="alt" onclick="goSection(\'safety\')">⬅ إنجليزي السلامة</button>'+
+    '<h2>🦺 '+esc35(DATA.meta.titleAr)+'</h2>'+
+    '<p class="muted en" dir="ltr" style="text-align:left">'+esc35(DATA.meta.titleEn)+'</p>'+
+    '<p>'+esc35(DATA.meta.audienceAr)+'</p>'+
+    '<p class="esp35-honest">ℹ️ '+esc35(DATA.meta.honestyAr)+'</p>'+
+    '<p>تقدّمك: <b>'+s.parts+' من '+s.totalParts+' أجزاء</b> — كل جزء يُحفظ على جهازك ويدخل نسختك الاحتياطية.</p>'+
+    '<div class="card"><h3>'+(p.scene.done?'✅ ':'🎧 ')+esc35(DATA.scene.titleAr)+'</h3>'+
+    '<p class="muted">'+esc35(DATA.scene.settingAr)+' ١٢ سطرًا بأربعة أدوار + ٤ أسئلة فهم + ٨ مصطلحات.'+
+    (p.scene.done?' نتيجتك: '+p.scene.correct+' من '+p.scene.total+' من أول محاولة.':'')+'</p>'+
+    '<button class="big" onclick="esp35Scene()">'+(p.scene.done?'↻ أعد المشهد':'▶ ابدأ المشهد')+'</button></div>'+
+    '<div class="card"><h3>'+(p.rp.done?'✅ ':'🎭 ')+esc35(DATA.roleplay.titleAr)+'</h3>'+
+    '<p class="muted">٥ خطوات أمام مدير مشروع يقلق بشأن التكلفة والجدول.'+
+    (p.rp.done?' ردودك المهنية: '+p.rp.good+' من '+p.rp.total+'.':'')+'</p>'+
+    '<button class="big" onclick="esp35RP()">'+(p.rp.done?'↻ أعد المحادثة':'▶ ابدأ المحادثة')+'</button></div>'+
+    '<div class="card"><h3>'+(s.sentencesDone===s.sentencesTotal?'✅ ':'🎙️ ')+'٨ جمل C1 سلامة بتراكيب متقدمة</h3>'+
+    '<p class="muted">تدرّبت على '+s.sentencesDone+' من '+s.sentencesTotal+'. الجمل الثماني دخلت أيضًا بنك جمل C1 العام (صار '+bankSize()+' جملة) لتمرين النطق واختبار العبور.</p>'+
+    '<button class="big" onclick="esp35Sentences()">▶ تدرّب على الجمل</button></div>'+
+    '<div class="card"><h3>'+(p.mission.done?'✅ ':'🌐 ')+esc35(DATA.mission.titleAr)+'</h3>'+
+    '<p class="muted">من مصدر مهني عام إلى ملخص ١٢٠–١٥٠ كلمة وعرض صوتي دقيقتين، بتقييم ذاتي صادق.</p>'+
+    '<button class="big" onclick="esp35Mission()">'+(p.mission.done?'↻ راجع المهمة':'▶ ابدأ المهمة')+'</button></div>';
+  scrollTop();
+};
+
+/* ----- المشهد ----- */
+var sceneSt=null;
+window.esp35Scene=function(){
+  if(!unlocked()){ note('🔒 تُفتح عند فتح مستوى C1'); return; }
+  sceneSt={li:0,show:false,phase:'listen',qi:0,correct:0,tried:false};
+  renderScene35();
+};
+function renderScene35(){
+  var sc=DATA.scene, t=sc.lines[sceneSt.li];
+  var roles=sc.roles.map(function(r){return '<span class="stat">'+esc35(r.name)+' — '+esc35(r.roleAr)+'</span>';}).join(' ');
+  $app.innerHTML=head(sc.titleEn)+
+    '<h3>🎧 '+esc35(sc.titleAr)+'</h3><p class="muted">'+esc35(sc.introAr)+'</p>'+
+    '<p>'+roles+'</p>'+
+    '<p class="muted">الخطوة '+(sceneSt.li+1)+' من '+sc.lines.length+' — اسمع أولًا والنص مخفي.</p>'+
+    '<div class="prog"><div style="width:'+Math.round(100*sceneSt.li/sc.lines.length)+'%"></div></div>'+
+    '<div class="line"><span class="who">'+esc35(t.speaker)+':</span><br>'+
+    '<span style="font-size:24px" class="en" dir="ltr">'+(sceneSt.show?esc35(t.en):'••••••••••••••••')+'</span>'+
+    (sceneSt.show?'<br>'+esc35(t.ar):'')+'</div>'+
+    '<button class="big" onclick="esp35SayLine()">🔊 اسمع الجملة</button> '+
+    '<button class="alt" onclick="esp35RepeatLine()">🔁 كرّرها (تظليل)</button> '+
+    '<button class="alt" onclick="esp35ToggleLine()">'+(sceneSt.show?'🙈 أخفِ النص':'👀 أظهر النص والترجمة (بعد السمع)')+'</button>'+
+    (sceneSt.li<sc.lines.length-1
+      ?'<button class="big" onclick="esp35NextLine()">الجملة التالية ←</button>'
+      :'<button class="big" onclick="esp35Comp()">✅ سمعت المشهد كله — أسئلة الفهم</button>')+
+    termsHTML35();
+  scrollTop();
+}
+function termsHTML35(){
+  return '<div class="card"><h3>📖 مصطلحات المشهد (٨)</h3>'+
+    DATA.scene.terms.map(function(t,i){
+      return '<div class="line"><span class="en" dir="ltr"><b>'+esc35(t[0])+'</b></span> ('+esc35(t[1])+') — '+esc35(t[2])+
+        '<br><span class="en" dir="ltr">'+esc35(t[3])+'</span><br>'+esc35(t[4])+
+        '<br><button class="ghost" onclick="esp35SayTerm('+i+')">🔊 اسمع المصطلح</button> '+
+        '<button class="ghost" onclick="esp35SaveTerm('+i+')">⭐ احفظ في كلماتي</button></div>';
+    }).join('')+'</div>';
+}
+window.esp35SayLine=function(){ say(DATA.scene.lines[sceneSt.li].en); };
+window.esp35RepeatLine=function(){
+  var t=DATA.scene.lines[sceneSt.li].en;
+  try{ if(typeof startRepeat==='function'){ startRepeat(t); return; } }catch(e){}
+  say(t);
+};
+window.esp35ToggleLine=function(){ sceneSt.show=!sceneSt.show; renderScene35(); };
+window.esp35NextLine=function(){ if(sceneSt.li<DATA.scene.lines.length-1){ sceneSt.li++; sceneSt.show=false; renderScene35(); } };
+window.esp35SayTerm=function(i){ say(DATA.scene.terms[i][0]); };
+window.esp35SaveTerm=function(i){
+  var t=DATA.scene.terms[i];
+  try{
+    if(typeof swSaveWord==='function'){ swSaveWord(t[0],t[2],{track:'safety',level:'C1',src:'تعمّق سلامة C1 🦺'}); note('⭐ حُفظ «'+t[0]+'» في كلماتي'); return; }
+  }catch(e){}
+  try{
+    if(typeof progress!=='undefined'&&progress){
+      if(!Array.isArray(progress.savedWords)) progress.savedWords=[];
+      if(!progress.savedWords.some(function(x){return x.w===t[0];}))
+        progress.savedWords.push({w:t[0],m:t[2],track:'safety',level:'C1',src:'تعمّق سلامة C1 🦺',ts:Date.now(),known:false});
+      if(typeof saveProgress==='function') saveProgress();
+      note('⭐ حُفظ في كلماتي');
+    }
+  }catch(e){}
+};
+window.esp35Comp=function(){ sceneSt.phase='comp'; sceneSt.qi=0; sceneSt.correct=0; sceneSt.tried=false; renderComp35(); };
+function renderComp35(){
+  var q=DATA.scene.comp[sceneSt.qi];
+  $app.innerHTML=head(DATA.scene.titleEn)+
+    '<h3>🧠 أسئلة فهم سمعي ('+(sceneSt.qi+1)+'/'+DATA.scene.comp.length+')</h3>'+
+    '<div class="card"><p style="font-size:22px"><b>'+esc35(q.q)+'</b></p>'+
+    '<div id="esp35Opts">'+q.opts.map(function(o,i){
+      return '<button class="opt" onclick="esp35Answer('+i+')">'+esc35(o)+'</button>';
+    }).join('')+'</div><div id="esp35Fb"></div></div>';
+  scrollTop();
+}
+window.esp35Answer=function(i){
+  var q=DATA.scene.comp[sceneSt.qi];
+  var fb=document.getElementById('esp35Fb');
+  var opts=document.querySelectorAll?document.querySelectorAll('#esp35Opts .opt'):[];
+  if(i===q.correct){
+    if(opts[i]&&opts[i].classList) opts[i].classList.add('sel-ok');
+    if(!sceneSt.tried) sceneSt.correct++;
+    var last=sceneSt.qi>=DATA.scene.comp.length-1;
+    if(fb) fb.innerHTML='<div class="fb ok">✅ صحيح! '+esc35(q.whyAr)+'</div>'+
+      (last?'<button class="big" onclick="esp35SceneDone()">إنهاء المشهد 🎉</button>'
+           :'<button class="big" onclick="esp35NextQ()">السؤال التالي ←</button>');
+  }else{
+    if(opts[i]&&opts[i].classList) opts[i].classList.add('sel-bad');
+    sceneSt.tried=true;
+    if(fb) fb.innerHTML='<div class="fb bad">❌ ليست الإجابة الصحيحة — حاول مرة أخرى بعد تذكّر المشهد.</div>';
+  }
+};
+window.esp35NextQ=function(){ sceneSt.qi++; sceneSt.tried=false; renderComp35(); };
+window.esp35SceneDone=function(){
+  var p=load(), first=!p.scene.done;
+  p.scene={done:true,correct:sceneSt.correct,total:DATA.scene.comp.length,ts:Date.now()};
+  save(p);
+  if(first) xp(20,'أكملت مشهد سلامة C1');
+  try{ if(typeof confetti==='function') confetti(); }catch(e){}
+  $app.innerHTML=head(DATA.scene.titleEn)+
+    '<div class="center"><div style="font-size:52px">🎉</div><h3>أكملت المشهد!</h3>'+
+    '<p>فهمت '+sceneSt.correct+' من '+DATA.scene.comp.length+' أسئلة من أول محاولة. حُفظ تقدّمك على جهازك.</p>'+
+    '<button class="big" onclick="esp35Home()">متابعة الوحدة ←</button></div>';
+  scrollTop();
+};
+
+/* ----- المحادثة التفاعلية ----- */
+var rpSt=null;
+window.esp35RP=function(){
+  if(!unlocked()){ note('🔒 تُفتح عند فتح مستوى C1'); return; }
+  rpSt={step:0,good:0,phase:'choose',last:null};
+  renderRP35();
+  var s=DATA.roleplay.steps[0]; if(s) setTimeout(function(){ say(s.sys_en); },400);
+};
+function renderRP35(){
+  var rp=DATA.roleplay, s=rp.steps[rpSt.step];
+  var h=head(rp.titleEn)+'<h3>🎭 '+esc35(rp.titleAr)+'</h3>'+
+    '<p class="muted">'+esc35(rp.introAr)+' (خطوة '+(rpSt.step+1)+'/'+rp.steps.length+')</p>'+
+    '<div class="line"><span class="who">مدير المشروع:</span><br>'+
+    '<span class="en" dir="ltr" style="font-size:23px">'+esc35(s.sys_en)+'</span><br>'+esc35(s.sys_ar)+
+    '<br><button class="ghost" onclick="esp35SaySys()">🔊 اسمعه تاني</button></div>';
+  if(rpSt.phase==='choose'){
+    h+='<p><b>اختر ردّك الأكثر مهنية وإقناعًا:</b></p>'+s.choices.map(function(c,i){
+      return '<button class="opt" onclick="esp35Choose('+i+')"><span class="en" dir="ltr">'+esc35(c.en)+'</span><br><small>'+esc35(c.ar)+'</small></button>';
+    }).join('');
+  }else{
+    var c=rpSt.last;
+    h+='<div class="fb '+(c.good?'ok':'bad')+'">'+(c.good?'✅ رد مهني صحيح!':'❌ مش أفضل رد — شوف التعليل:')+
+      '<br><span class="en" dir="ltr">'+esc35(c.react_en)+'</span><br>'+esc35(c.react_ar)+'</div>'+
+      (rpSt.step<rp.steps.length-1
+        ?'<button class="big" onclick="esp35RPNext()">الخطوة التالية ←</button>'
+        :'<button class="big" onclick="esp35RPDone()">إنهاء المحادثة 🎉</button>');
+  }
+  $app.innerHTML=h;
+  scrollTop();
+}
+window.esp35SaySys=function(){ say(DATA.roleplay.steps[rpSt.step].sys_en); };
+window.esp35Choose=function(i){
+  var c=DATA.roleplay.steps[rpSt.step].choices[i];
+  rpSt.last=c;
+  if(c.good){ rpSt.good++; xp(5,'رد صحيح في محادثة سلامة C1'); }
+  else{
+    try{
+      var good=DATA.roleplay.steps[rpSt.step].choices.filter(function(x){return x.good;})[0];
+      if(good&&typeof srsAdd==='function') srsAdd(good.en,good.ar,'safety');
+    }catch(e){}
+  }
+  rpSt.phase='react';
+  renderRP35();
+  setTimeout(function(){ say(c.react_en); },300);
+};
+window.esp35RPNext=function(){ rpSt.step++; rpSt.phase='choose'; renderRP35(); var s=DATA.roleplay.steps[rpSt.step]; if(s) setTimeout(function(){ say(s.sys_en); },400); };
+window.esp35RPDone=function(){
+  var p=load(), first=!p.rp.done;
+  p.rp={done:true,good:rpSt.good,total:DATA.roleplay.steps.length,ts:Date.now()};
+  save(p);
+  if(first) xp(20,'أكملت محادثة سلامة C1');
+  try{ if(typeof confetti==='function') confetti(); }catch(e){}
+  $app.innerHTML=head(DATA.roleplay.titleEn)+
+    '<div class="center"><div style="font-size:52px">🎭🎉</div><h3>انتهت المحادثة!</h3>'+
+    '<p>ردود مهنية صحيحة: '+rpSt.good+' من '+DATA.roleplay.steps.length+'. حُفظ تقدّمك على جهازك.</p>'+
+    '<button class="big" onclick="esp35Home()">متابعة الوحدة ←</button></div>';
+  scrollTop();
+};
+
+/* ----- الجمل الثماني ----- */
+window.esp35Sentences=function(){
+  if(!unlocked()){ note('🔒 تُفتح عند فتح مستوى C1'); return; }
+  var p=load();
+  $app.innerHTML=head('Safety C1 Sentences')+
+    '<h3>🎙️ ٨ جمل C1 سلامة بتراكيب متقدمة</h3>'+
+    '<p class="muted">اسمع الجملة، ظلّلها بصوتك، وعلّمها «تدرّبت عليها». الجمل الثماني في بنك C1 العام أيضًا (صار '+bankSize()+' جملة) لتمرين النطق واختبار العبور — عتبة وحدة النطق كما هي: ٣ ناجحة.</p>'+
+    DATA.sentences.map(function(s,i){
+      var done=!!p.sentences[s.id];
+      return '<div class="card esp35-sent"><h3>'+(done?'✅ ':'')+'جملة '+(i+1)+' — '+esc35(s.structureAr.split('—')[0])+'</h3>'+
+        '<p class="en" dir="ltr" style="font-size:22px;text-align:left">'+esc35(s.en)+'</p>'+
+        '<p>'+esc35(s.ar)+'</p>'+
+        '<p class="muted">🧩 '+esc35(s.structureAr)+'<br>🎯 متى تُستخدم: '+esc35(s.usageAr)+'</p>'+
+        '<button class="big" onclick="esp35SaySent('+i+')">🔊 اسمع الجملة</button> '+
+        '<button class="alt" onclick="esp35RepeatSent('+i+')">🔁 كرّرها (تظليل)</button> '+
+        '<button class="alt" onclick="esp35MarkSent('+i+')">'+(done?'✅ تدرّبت عليها':'علّمها: تدرّبت عليها')+'</button></div>';
+    }).join('');
+  scrollTop();
+};
+window.esp35SaySent=function(i){ say(DATA.sentences[i].en); };
+window.esp35RepeatSent=function(i){
+  try{ if(typeof startRepeat==='function'){ startRepeat(DATA.sentences[i].en); return; } }catch(e){}
+  say(DATA.sentences[i].en);
+};
+window.esp35MarkSent=function(i){
+  var p=load(), s=DATA.sentences[i], first=!p.sentences[s.id];
+  p.sentences[s.id]=true;
+  save(p);
+  if(first) xp(5,'جملة سلامة C1');
+  window.esp35Sentences();
+};
+
+/* ----- المهمة الموجهة ----- */
+function wordCount(t){ return String(t||'').trim().split(/\s+/).filter(Boolean).length; }
+window.esp35Mission=function(){
+  if(!unlocked()){ note('🔒 تُفتح عند فتح مستوى C1'); return; }
+  var p=load(), m=DATA.mission;
+  $app.innerHTML=head(m.titleEn)+
+    '<h3>🌐 '+esc35(m.titleAr)+'</h3><p>'+esc35(m.introAr)+'</p>'+
+    '<div class="card"><h3>خطوات المهمة</h3><ol>'+
+    m.stepsAr.map(function(s){return '<li>'+esc35(s)+'</li>';}).join('')+'</ol>'+
+    '<p class="muted">'+esc35(m.noteAr)+'</p>'+
+    '<p class="muted">هذه المهمة الاختيارية لا تُكمل وحدة «مهمة C1 الخارجية» في سلّم المستوى ولا تُسقطها — تلك وحدة منفصلة في القلب المشترك: '+
+    '<button class="alt" onclick="goMission(\'C1\')">🌐 افتح مهمة C1 الخارجية</button></p></div>'+
+    '<div class="card"><h3>✍️ ملخصك بالإنجليزية (١٢٠–١٥٠ كلمة)</h3>'+
+    '<textarea id="esp35Summary" class="txtin" rows="7" dir="ltr" style="text-align:left" placeholder="Write your summary here..." oninput="esp35WordCount()">'+esc35(p.mission.summary)+'</textarea>'+
+    '<p class="muted" id="esp35WC"></p>'+
+    '<h3>✅ معايير التقييم الذاتي</h3>'+
+    m.rubricAr.map(function(r,i){
+      return '<label class="esp35-rubric"><input type="checkbox" id="esp35Rub'+i+'"'+(p.mission.rubric[i]?' checked':'')+'> '+esc35(r)+'</label>';
+    }).join('')+
+    '<button class="big" onclick="esp35SaveMission()">💾 احفظ على جهازي</button>'+
+    '<p class="muted">يبقى ملخصك على جهازك وحده ويدخل نسختك الاحتياطية — لا يُرفع لأي خادم.</p></div>';
+  window.esp35WordCount();
+  scrollTop();
+};
+window.esp35WordCount=function(){
+  var el=document.getElementById('esp35Summary'), wc=document.getElementById('esp35WC');
+  if(!el||!wc) return;
+  var n=wordCount(el.value);
+  wc.textContent='عدد الكلمات: '+n+' (الهدف ١٢٠–١٥٠)'+(n>=120&&n<=150?' ✅ في النطاق':n<120?' — أكمل قليلًا':' — اختصر قليلًا');
+};
+window.esp35SaveMission=function(){
+  var el=document.getElementById('esp35Summary');
+  var rubric=DATA.mission.rubricAr.map(function(_,i){
+    var c=document.getElementById('esp35Rub'+i);
+    return !!(c&&c.checked);
+  });
+  var p=load(), first=!p.mission.done;
+  var text=el?String(el.value||'').slice(0,4000):'';
+  p.mission={done:wordCount(text)>=100&&rubric.every(function(x){return x;}),
+    summary:text,rubric:rubric,ts:Date.now()};
+  save(p);
+  if(first&&p.mission.done) xp(20,'أكملت مهمة سلامة C1 الموجهة');
+  note(p.mission.done?'✅ حُفظت المهمة واكتملت بمعاييرها':'💾 حُفظ على جهازك — أكمل الملخص والمعايير لإتمامها');
+  window.esp35Mission();
+};
+
+/* للاختبارات الآلية */
+window.esp35={
+  key:KEY,data:DATA,load:load,save:save,summary:summary,bankSize:bankSize,
+  entryHTML:entryHTML,wordCount:wordCount,neverExport:NEVER_EXPORT.slice()
 };
 })();
 </script>
