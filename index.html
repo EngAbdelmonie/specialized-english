@@ -169,6 +169,19 @@ input[type=range]{width:100%;accent-color:var(--navy);height:38px;cursor:pointer
 #app .esp39-shadow-line{border-right:4px solid #0369A1}
 #app .esp39-self{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 </style>
+<style>
+/* ===== v40: دقائق كلامي + إصلاح أخطائي — أخضر كلام #047857 ===== */
+#app .card.esp40-entry{border:2px solid #047857;background:#ECFDF5}
+#app .esp40-entry h3{color:#0A2E4F}
+#app .esp40-honest{background:#FFF7E6;border:1px solid #D9A62E;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:right;font-size:14px;line-height:1.8;color:#5C4300}
+#app .esp40-bars{display:flex;gap:6px;align-items:flex-end;margin:10px 0}
+#app .esp40-bar{flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;height:104px}
+#app .esp40-bar-fill{background:#047857;border-radius:6px 6px 0 0;min-height:4px}
+#app .esp40-bar.today .esp40-bar-fill{background:#E8A90C}
+#app .esp40-bar small{font-size:11px;color:#475569}
+#app .esp40-pattern{border-right:5px solid #047857}
+#app .esp40-drill{margin:8px 0;line-height:1.9}
+</style>
 </head>
 <body>
 <header>
@@ -6793,6 +6806,517 @@ window.esp39ShadowMic=function(){
 window.esp39={
   key:KEY,data:DATA,load:load,save:save,summary:summary,
   entryHTML:entryHTML,shadowLines:shadowLines,neverExport:NEVER_EXPORT.slice()
+};
+})();
+
+</script>
+<script>
+/* ===== v40: «دقائق كلامي» + «إصلاح أخطائي» الأسبوعي (اعتماد المالك 2026-12-14) =====
+   قياس صادق لزمن الكلام الفعلي داخل التطبيق بدرجتي تأكيد منفصلتين لا تُخلطان:
+   ١) مؤكد بالميكروفون: التعرّف أعاد نصًا غير فارغ؛ الزمن = الأقل من زمن الجلسة
+      وتقدير نطق الكلمات (٠٫٥٥ث/كلمة ≈ ١١٠ كلمة/دقيقة) بسقف ٦٠ث للجملة.
+   ٢) مؤكد ذاتيًا: تظليل/تكرار بزر تأكيد صريح، بزمن نطق السطر الهدف.
+   لا يُحتسب أبدًا: استماع/تشغيل صوت، صمت، قراءة، نقر إجابة، كتابة محادثة،
+   ميكروفون بلا نص معاد. سجل أخطاء محلي على الجهاز فقط (كلمات ناقصة من جمل
+   التطبيق نفسها، بلا نص حر ولا صوت محفوظ، سقف ٣٠٠ سجل و٩٠ يومًا) وإصلاح
+   أسبوعي: أكثر ٣ أنماط بعتبة ≥٣ مرات وإلا «لا نمط واضح بعد»، بقواعد تصنيف
+   معلنة لا تشخيص ذكاء. تصريح حدود على الوجه: مقياس/مراجعة تدريبية، لا وعد
+   طلاقة ولا درجة ولا تقييم رسمي، ولا بيانات تغادر الجهاز. بلا ذنب سلاسل ولا
+   تنافس، ولا أثر في بوابات العبور أو الشهادات. مفاتيح esp17_speaking و
+   esp17_error_log تدخل التصدير/المزامنة؛ مفتاح Gemini وبيانات القفل خارج
+   التصدير دائمًا. لا صوت جديد في هذه الطبقة. طبقة التفاف فقط. */
+(function(){
+'use strict';
+var $app=document.getElementById('app');
+if(!$app) return;
+var DATA={"functionWords":["a","an","the","in","on","at","to","of","for","with","before","after"],"patterns":[{"id":"function-words","title":"كلمات صغيرة تسقط: a / the / in / on","fix":"هذه الكلمات قصيرة وخفيفة النطق فتسقط عند السرعة. درّبها داخل الجملة كاملة لا وحدها: اسمع، ظلّل ببطء، ثم بالسرعة الطبيعية.","drill":["Please put on a helmet before you enter the area.","The report is on the desk in the office.","We start the inspection at seven in the morning."]},{"id":"verb-form","title":"صيغة الفعل بعد will و to","fix":"بعد will و to يأتي الفعل في صورته الأساسية بلا إضافات: will check، to report — لا will checks ولا to reporting.","drill":["We will check the machine and report the result.","I need to review the permit before we start.","She will send the update after the meeting."]},{"id":"word-order","title":"ترتيب الكلمات في الجمل الطويلة","fix":"قسّم الجملة الطويلة مجموعتين: من فعل ماذا، ثم متى/أين. قل كل مجموعة وحدها ثم صلهما.","drill":["The team finished the inspection before lunch yesterday.","Please send the signed form to the office today.","We moved the equipment to the new area last week."]},{"id":"choice","title":"اختيار الرد المهني المناسب","fix":"الرد الأقوى مهنيًا محدد وصادق ومدعوم بدليل وخطوة تالية — راجع الردود الصحيحة في محادثاتك هذا الأسبوع وقلها بصوتك.","drill":["The main risk is the blocked exit, so we will clear it first.","I checked the permit and found one missing signature.","We can start after the toolbox talk at seven."]}]};
+var KEY='esp17_speaking';
+var ERR_KEY='esp17_error_log';
+var NEVER_EXPORT=['esp2_gemini','esp_lock_v2','esp_lock_hash_v1','esp_lock_guard_v1',
+  'esp_lock_unlocked_v1','esp_lock_attempts_v1','esp_lock_wait_until_v1'];
+var WORD_SECONDS=0.55, UTTERANCE_CAP_SEC=60, PATTERN_MIN=3;
+var ERR_CAP=300, ERR_DAYS=90;
+var HONESTY='«دقائق كلامي» مقياس تدريبي لزمن كلامك الفعلي داخل التطبيق، لا وعد طلاقة ولا درجة ولا تقييم رسمي. «إصلاح أخطائي» مراجعة مولّدة محليًا من أخطاء مسجلة على جهازك فقط بقواعد تصنيف معلنة، لا تشخيص ذكاء اصطناعي، ولا بيانات تغادر الجهاز.';
+var MEASURE='يُحتسب كلام فعلي فقط بدرجتين منفصلتين: 🎙️ مؤكد بالميكروفون (نص معاد غير فارغ؛ الزمن الأقل من زمن الجلسة وتقدير ٠٫٥٥ ثانية لكل كلمة، بسقف ٦٠ ثانية للجملة) و🪞 مؤكد ذاتيًا (تظليل/تكرار أكّدته بزر صريح بزمن نطق السطر الهدف). لا يُحتسب: الاستماع، الصمت، القراءة، نقر الإجابات، الكتابة في المحادثة، أو ميكروفون بلا نص معاد.';
+
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function note(t){ try{ if(typeof toast==='function') toast(t); }catch(e){} }
+function say(t){ try{ if(typeof speak==='function') speak(t); }catch(e){} }
+function scrollTop(){ try{ window.scrollTo(0,0); }catch(e){} }
+function dayKey(ts){
+  var d=ts?new Date(ts):new Date();
+  try{ if(!ts&&typeof todayStr==='function') return todayStr(); }catch(e){}
+  function p(n){return (n<10?'0':'')+n;}
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+}
+function wordsOf(t){ return String(t||'').trim().split(/\s+/).filter(Boolean).length; }
+function normWords(t){
+  return String(t||'').toLowerCase().replace(/[^a-z0-9\s']/g,' ').split(/\s+/).filter(Boolean);
+}
+function creditMicCalc(transcript,sessionSec){
+  var w=wordsOf(transcript);
+  if(!w) return 0;
+  var est=w*WORD_SECONDS;
+  var ses=(typeof sessionSec==='number'&&sessionSec>0)?sessionSec:est;
+  return Math.min(est,ses,UTTERANCE_CAP_SEC);
+}
+function creditShadowCalc(targetText,speed){
+  var w=wordsOf(targetText);
+  if(!w) return 0;
+  var sp=(speed>0&&speed<=1)?speed:1;
+  return Math.min((w*WORD_SECONDS)/sp,UTTERANCE_CAP_SEC);
+}
+function fmtMin(sec){
+  var m=sec/60;
+  return (Math.round(m*10)/10).toString().replace(/\.0$/,'');
+}
+
+/* ---------- التخزين المحلي + التصدير/المزامنة ---------- */
+function defaults(){ return {goalDayMin:10,goalWeekMin:50,days:{}}; }
+function load(){
+  var d=defaults();
+  try{
+    var o=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(o&&typeof o==='object'){
+      if([5,10,15,20].indexOf(+o.goalDayMin)>=0) d.goalDayMin=+o.goalDayMin;
+      d.goalWeekMin=d.goalDayMin*5;
+      if(o.days&&typeof o.days==='object'){
+        Object.keys(o.days).forEach(function(k){
+          var v=o.days[k];
+          if(v&&typeof v==='object'&&/^\d{4}-\d{2}-\d{2}$/.test(k)){
+            d.days[k]={mic:Math.max(0,+v.mic||0),self:Math.max(0,+v.self||0),
+              micN:Math.max(0,+v.micN||0),selfN:Math.max(0,+v.selfN||0)};
+          }
+        });
+      }
+    }
+  }catch(e){}
+  return d;
+}
+function save(p){
+  try{
+    var cutoff=dayKey(Date.now()-180*86400000);
+    Object.keys(p.days).forEach(function(k){ if(k<cutoff) delete p.days[k]; });
+    localStorage.setItem(KEY,JSON.stringify(p));
+  }catch(e){}
+  return p;
+}
+function loadErr(){
+  var out=[];
+  try{
+    var o=JSON.parse(localStorage.getItem(ERR_KEY)||'null');
+    if(Array.isArray(o)){
+      var since=Date.now()-ERR_DAYS*86400000;
+      o.forEach(function(e){
+        if(e&&typeof e==='object'&&+e.ts>=since&&typeof e.target==='string'){
+          out.push({ts:+e.ts,kind:String(e.kind||'speech').slice(0,24),
+            target:e.target.slice(0,220),
+            missing:Array.isArray(e.missing)?e.missing.slice(0,12).map(function(w){return String(w).slice(0,30);}):[],
+            sec:String(e.sec||'').slice(0,24)});
+        }
+      });
+    }
+  }catch(e){}
+  return out.slice(-ERR_CAP);
+}
+function saveErr(log){
+  try{ localStorage.setItem(ERR_KEY,JSON.stringify(log.slice(-ERR_CAP))); }catch(e){}
+}
+try{
+  if(typeof SYNC_KEYS!=='undefined'&&Array.isArray(SYNC_KEYS)){
+    for(var i=SYNC_KEYS.length-1;i>=0;i--){
+      if(NEVER_EXPORT.indexOf(SYNC_KEYS[i])>=0) SYNC_KEYS.splice(i,1);
+    }
+    if(SYNC_KEYS.indexOf(KEY)<0) SYNC_KEYS.push(KEY);
+    if(SYNC_KEYS.indexOf(ERR_KEY)<0) SYNC_KEYS.push(ERR_KEY);
+  }
+}catch(e){}
+
+/* ---------- الاحتساب (درجتان منفصلتان) ---------- */
+var lastMicTarget='', lastMicTs=0, lastSelfTarget='', lastSelfTs=0;
+function addCredit(kind,sec){
+  if(!(sec>0)) return 0;
+  var p=load(), k=dayKey();
+  if(!p.days[k]) p.days[k]={mic:0,self:0,micN:0,selfN:0};
+  p.days[k][kind]+=sec;
+  p.days[k][kind+'N']++;
+  save(p);
+  return sec;
+}
+function creditMic(transcript,sessionSec,targetText){
+  var sec=creditMicCalc(transcript,sessionSec);
+  if(sec>0){
+    addCredit('mic',sec);
+    lastMicTarget=normWords(targetText||transcript).join(' ');
+    lastMicTs=Date.now();
+  }
+  return sec;
+}
+function creditSelf(targetText,speed){
+  var norm=normWords(targetText).join(' ');
+  if(!norm) return 0;
+  var now=Date.now();
+  /* لا ازدواج: نفس الجملة بالميكروفون أو تأكيد ذاتي قبل أقل من ٣٠ ثانية */
+  if(norm===lastMicTarget&&now-lastMicTs<30000) return 0;
+  if(norm===lastSelfTarget&&now-lastSelfTs<30000) return 0;
+  var sec=creditShadowCalc(targetText,speed);
+  if(sec>0){ addCredit('self',sec); lastSelfTarget=norm; lastSelfTs=now; }
+  return sec;
+}
+function todayTotals(){
+  var p=load(), d=p.days[dayKey()]||{mic:0,self:0,micN:0,selfN:0};
+  return {mic:d.mic,self:d.self,total:d.mic+d.self,micN:d.micN,selfN:d.selfN,
+    goalDayMin:p.goalDayMin,goalWeekMin:p.goalWeekMin};
+}
+function weekTotals(){
+  var p=load(), out=[], mic=0, self=0;
+  var names=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  for(var i=6;i>=0;i--){
+    var ts=Date.now()-i*86400000, k=dayKey(ts);
+    var d=p.days[k]||{mic:0,self:0};
+    mic+=d.mic; self+=d.self;
+    out.push({day:names[new Date(ts).getDay()],key:k,mic:d.mic,self:d.self,total:d.mic+d.self,today:i===0});
+  }
+  return {days:out,mic:mic,self:self,total:mic+self,goalWeekMin:p.goalWeekMin};
+}
+
+/* ---------- سجل الأخطاء وتصنيف الأنماط ---------- */
+function logError(kind,target,missing,sec){
+  if(!target||typeof target!=='string') return null;
+  var log=loadErr();
+  var entry={ts:Date.now(),kind:kind,target:target.slice(0,220),
+    missing:(missing||[]).slice(0,12),sec:sec||''};
+  log.push(entry);
+  saveErr(log);
+  return entry;
+}
+function classifyError(entry){
+  if(!entry) return null;
+  if(entry.kind==='rp-choice'||entry.kind==='comp') return 'choice';
+  if(entry.kind==='word-order') return 'word-order';
+  var missing=(entry.missing||[]).map(function(w){return String(w).toLowerCase();});
+  if(missing.some(function(w){return DATA.functionWords.indexOf(w)>=0;})) return 'function-words';
+  if(entry.kind==='verb-form') return 'verb-form';
+  return null; /* غير مصنّف: لا نخترع تشخيصًا */
+}
+function topPatterns(log,nowTs,days){
+  var since=(nowTs||Date.now())-(days||7)*86400000;
+  var counts={}, examples={};
+  (log||[]).forEach(function(e){
+    if(!e||e.ts<since) return;
+    var p=classifyError(e);
+    if(!p) return;
+    counts[p]=(counts[p]||0)+1;
+    if(!examples[p]&&e.target) examples[p]=e.target;
+  });
+  return DATA.patterns.filter(function(p){return (counts[p.id]||0)>=PATTERN_MIN;})
+    .map(function(p){return {id:p.id,title:p.title,fix:p.fix,drill:p.drill,
+      count:counts[p.id],example:examples[p.id]||''};})
+    .sort(function(a,b){return b.count-a.count;})
+    .slice(0,3);
+}
+/* تحليل خطأ كلام من جملة التطبيق الهدف فقط — لا يُحفظ نص المتعلم الحر */
+function analyzeSpeechError(target,transcript){
+  var t=normWords(target), s=normWords(transcript);
+  if(!t.length||!s.length) return null;
+  var sSet={}; s.forEach(function(w){sSet[w]=1;});
+  var missing=[], seen={};
+  t.forEach(function(w){ if(!sSet[w]&&!seen[w]){seen[w]=1;missing.push(w);} });
+  var hits=t.length-t.filter(function(w){return !sSet[w];}).length;
+  var pct=Math.round(100*hits/t.length);
+  if(pct===100){
+    if(t.join(' ')!==s.join(' ')) return logError('word-order',target,[],'');
+    return null;
+  }
+  if(!missing.length||pct<40) return null; /* نص غير واضح بما يكفي — لا نسجل ضجيجًا */
+  var verbForm=missing.some(function(w){
+    var idx=t.indexOf(w);
+    return idx>0&&(t[idx-1]==='will'||t[idx-1]==='to');
+  });
+  return logError(verbForm?'verb-form':'speech',target,missing,'');
+}
+
+/* ---------- التفاف نقاط القياس القائمة ---------- */
+function wrapFn(name,before){
+  try{
+    var orig=window[name]||eval(name);
+    if(typeof orig!=='function'||orig.__esp40) return null;
+    var wrapped=function(){
+      try{ before.apply(null,arguments); }catch(e){}
+      return orig.apply(this,arguments);
+    };
+    wrapped.__esp40=true;
+    window[name]=wrapped;
+    try{ eval(name+'=wrapped'); }catch(e){}
+    return wrapped;
+  }catch(e){ return null; }
+}
+/* الميكروفون: كل نقاطه تمر بـ listenOnce (هدف فارغ = كلام حر: زمن فقط، لا سجل أخطاء) */
+(function(){
+  try{
+    var orig=window.listenOnce||eval('listenOnce');
+    if(typeof orig!=='function'||orig.__esp40) return;
+    var wrapped=function(target,cb){
+      var start=Date.now(), done=false;
+      var wrappedCb=function(text,err){
+        if(!done){
+          done=true;
+          try{
+            if(text&&String(text).trim()){
+              creditMic(text,(Date.now()-start)/1000,target);
+              if(target&&String(target).trim()) analyzeSpeechError(String(target),String(text));
+            }
+          }catch(e){}
+        }
+        if(typeof cb==='function') cb(text,err);
+      };
+      return orig.call(this,target,wrappedCb);
+    };
+    wrapped.__esp40=true;
+    window.listenOnce=wrapped;
+    try{ eval('listenOnce=wrapped'); }catch(e){}
+  }catch(e){}
+})();
+/* تأكيدات ذاتية صريحة قائمة */
+wrapFn('shadowJudge',function(pass,fromMic){
+  if(pass&&!fromMic&&typeof shadowState!=='undefined'&&shadowState){
+    var it=shadowState.items[shadowState.i];
+    if(it) creditSelf(it[0],1);
+  }
+});
+wrapFn('pronSelf',function(i,silent){
+  if(!silent&&typeof _pron!=='undefined'&&_pron&&_pron.words&&_pron.words[i]){
+    creditSelf(_pron.words[i].en,1);
+  }
+});
+wrapFn('dailySelf',function(kind){
+  var d=window._daily;
+  if(!d) return;
+  if(kind==='s'&&d.speakItem) creditSelf(d.speakItem[0],1);
+  if(kind==='sh'&&d.shadowItem) creditSelf(d.shadowItem[0],1);
+});
+wrapFn('advJudge',function(pass){
+  if(pass&&typeof advState!=='undefined'&&advState){
+    var it=advState.items[advState.i];
+    if(it) creditSelf(it[0],1);
+  }
+});
+/* تظليل مسار المحادثة v39: تقييم ذاتي صريح على السطر */
+var esp39Idx=0, esp39Speed=1;
+wrapFn('esp39Shadow',function(){ esp39Idx=0; esp39Speed=1; });
+wrapFn('esp39ShadowGo',function(d){
+  try{
+    var n=window.esp39.shadowLines().length;
+    esp39Idx=Math.min(n-1,Math.max(0,esp39Idx+d));
+  }catch(e){}
+});
+wrapFn('esp39ShadowSpeed',function(v){ esp39Speed=v; });
+wrapFn('esp39ShadowSelf',function(){
+  try{
+    var lines=window.esp39.shadowLines();
+    if(lines[esp39Idx]) creditSelf(lines[esp39Idx].en,esp39Speed);
+  }catch(e){}
+});
+/* شريط التكرار: زر تأكيد صريح مرة واحدة لكل جلسة تكرار */
+var repPending=null;
+wrapFn('startRepeat',function(text){
+  repPending={text:String(text||''),ts:Date.now(),credited:false};
+});
+window.esp40RepConfirm=function(){
+  if(!repPending||!repPending.text){ note('🔁 شغّل تكرار جملة أولًا، ظلّلها بصوتك، ثم أكّد هنا'); return 0; }
+  if(repPending.credited){ note('✅ حُسبت هذه الجلسة خلاص — شغّل تكرارًا جديدًا لجولة أخرى'); return 0; }
+  var sec=creditSelf(repPending.text,1);
+  if(sec>0){
+    repPending.credited=true;
+    note('🪞 حُسبت '+fmtMin(sec)+' دقيقة تظليل مؤكد ذاتيًا في «دقائق كلامي»');
+  }else{
+    note('✅ هذه الجملة حُسبت قبل لحظات — لا ازدواج في القياس');
+    repPending.credited=true;
+  }
+  return sec;
+};
+(function(){
+  try{
+    var bar=document.getElementById('repBar');
+    if(bar&&bar.insertAdjacentHTML&&!(bar.querySelector&&bar.querySelector('[data-esp40-rep="1"]'))){
+      bar.insertAdjacentHTML('beforeend',
+        '<button type="button" data-esp40-rep="1" title="ظلّلت بصوتي — احسبها في دقائق كلامي" onclick="esp40RepConfirm()">✅ ظلّلت</button>');
+    }
+  }catch(e){}
+})();
+/* أخطاء اختيار/فهم/مراجعة/بطاقات عند نقاطها القائمة */
+wrapFn('rpChoose',function(i){
+  if(typeof rpState!=='undefined'&&rpState&&rpState.sc){
+    var step=rpState.sc.steps[rpState.step];
+    var choice=step&&step.choices[i];
+    if(choice&&!choice.good){
+      var good=step.choices.filter(function(c){return c.good;})[0];
+      if(good) logError('rp-choice',good.en,[],rpState.secId||'');
+    }
+  }
+});
+wrapFn('answerComp',function(i){
+  if(typeof compState!=='undefined'&&compState&&compState.qs){
+    var q=compState.qs[compState.qi];
+    if(q&&i!==q[2]){
+      var sec=(typeof sceneState!=='undefined'&&sceneState)?sceneState.secId:'';
+      logError('comp',String(q[1][q[2]]),[],sec||'');
+    }
+  }
+});
+wrapFn('rvFail',function(){
+  if(typeof rvState!=='undefined'&&rvState&&rvState.items){
+    var it=rvState.items[rvState.i];
+    if(it) logError('review',it.en,[],'');
+  }
+});
+wrapFn('flipKnow',function(k){
+  if(!k&&typeof _flip!=='undefined'&&_flip&&_flip.deck){
+    var w=_flip.deck[_flip.i];
+    if(w) logError('flip',w.en,[],'');
+  }
+});
+
+/* ---------- بطاقة الرئيسية + سطر خطة اليوم ---------- */
+function entryHTML(){
+  var t=todayTotals(), w=weekTotals();
+  var pct=Math.min(100,Math.round(100*t.total/(t.goalDayMin*60)));
+  return '<div class="card esp40-entry" data-esp40-entry="1">'+
+    '<h3>🎙️ دقائق كلامي + إصلاح أخطائي</h3>'+
+    '<p class="esp40-honest">ℹ️ '+esc(HONESTY)+'</p>'+
+    '<p>اليوم: <b>'+fmtMin(t.total)+' من '+t.goalDayMin+' دقيقة</b> '+
+    '(🎙️ ميكروفون '+fmtMin(t.mic)+' · 🪞 تظليل ذاتي '+fmtMin(t.self)+') · '+
+    'آخر ٧ أيام: '+fmtMin(w.total)+' من '+w.goalWeekMin+' دقيقة</p>'+
+    '<div class="prog"><div style="width:'+pct+'%"></div></div>'+
+    '<button class="big" onclick="esp40Open()">▶ افتح دقائق كلامي وإصلاح أخطائي</button></div>';
+}
+function wrapAppend(fnName){
+  try{
+    var orig=window[fnName]||eval(fnName);
+    if(typeof orig!=='function'||orig.__esp40append) return;
+    var wrapped=function(){
+      var r=orig.apply(this,arguments);
+      try{
+        if($app.insertAdjacentHTML&&!($app.querySelector&&$app.querySelector('[data-esp40-entry="1"]'))){
+          $app.insertAdjacentHTML('beforeend',entryHTML());
+        }
+      }catch(e){}
+      return r;
+    };
+    wrapped.__esp40append=true;
+    window[fnName]=wrapped;
+    try{ eval(fnName+'=wrapped'); }catch(e){}
+  }catch(e){}
+}
+wrapAppend('goHome');
+(function(){
+  try{
+    var orig=window.todayPlan||eval('todayPlan');
+    if(typeof orig!=='function'||orig.__esp40) return;
+    var wrapped=function(){
+      var plan=orig.apply(this,arguments);
+      try{
+        var t=todayTotals();
+        plan.push({icon:'🎙️',
+          label:'دقائق كلامي اليوم: '+fmtMin(t.total)+' من '+t.goalDayMin+' دقيقة كلام فعلي',
+          mins:t.goalDayMin,fn:'esp40Open()',done:t.total>=t.goalDayMin*60});
+      }catch(e){}
+      return plan;
+    };
+    wrapped.__esp40=true;
+    window.todayPlan=wrapped;
+    try{ eval('todayPlan=wrapped'); }catch(e){}
+  }catch(e){}
+})();
+
+/* ---------- شاشة دقائق كلامي + إصلاح أخطائي ---------- */
+window.esp40SetGoal=function(min){
+  if([5,10,15,20].indexOf(min)<0) return;
+  var p=load(); p.goalDayMin=min; p.goalWeekMin=min*5; save(p);
+  note('🎯 هدفك اليومي '+min+' دقيقة كلام، والأسبوعي '+(min*5)+' دقيقة على ٥ أيام كلام ويومي راحة');
+  window.esp40Open();
+};
+window.esp40DrillSay=function(pid,i){
+  var p=DATA.patterns.filter(function(x){return x.id===pid;})[0];
+  if(p&&p.drill[i]) say(p.drill[i]);
+};
+window.esp40DrillSelf=function(pid,i){
+  var p=DATA.patterns.filter(function(x){return x.id===pid;})[0];
+  if(!p||!p.drill[i]) return;
+  var sec=creditSelf(p.drill[i],1);
+  note(sec>0?'🪞 حُسبت '+fmtMin(sec)+' دقيقة في «دقائق كلامي»':'✅ هذه الجملة حُسبت قبل لحظات — لا ازدواج');
+  window.esp40Open();
+};
+window.esp40ClearErrors=function(){
+  var okClear=true;
+  try{ if(typeof confirm==='function') okClear=confirm('مسح سجل أخطائك المحلي كله؟ لا يمكن التراجع.'); }catch(e){}
+  if(!okClear) return;
+  saveErr([]);
+  note('🧹 اتمسح سجل الأخطاء من جهازك');
+  window.esp40Open();
+};
+window.esp40Open=function(){
+  var t=todayTotals(), w=weekTotals(), log=loadErr();
+  var pats=topPatterns(log,Date.now(),7);
+  var pctDay=Math.min(100,Math.round(100*t.total/(t.goalDayMin*60)));
+  var pctWeek=Math.min(100,Math.round(100*w.total/(w.goalWeekMin*60)));
+  var maxDay=Math.max.apply(null,w.days.map(function(d){return d.total;}).concat([t.goalDayMin*60]));
+  var bars=w.days.map(function(d){
+    var h=maxDay?Math.max(4,Math.round(64*d.total/maxDay)):4;
+    return '<div class="esp40-bar'+(d.today?' today':'')+'">'+
+      '<div class="esp40-bar-fill" style="height:'+h+'px"></div>'+
+      '<small>'+esc(d.day)+'<br>'+fmtMin(d.total)+'د</small></div>';
+  }).join('');
+  var repair;
+  if(!pats.length){
+    repair='<p>لا نمط واضح بعد — نحتاج نمطًا يتكرر '+PATTERN_MIN+' مرات فأكثر في آخر ٧ أيام حتى نعرضه بصدق، '+
+      'ولا نخترع تشخيصًا من خطأ أو خطأين. سجلاتك الحالية: '+log.length+' خطأ مسجل على جهازك.</p>'+
+      '<p class="muted">كلّم بالميكروفون وظلّل، والأخطاء المسجلة من جمل التطبيق هتتجمع هنا أسبوعيًا.</p>';
+  }else{
+    repair=pats.map(function(p){
+      return '<div class="card esp40-pattern" data-esp40-pattern="'+p.id+'">'+
+        '<h4>'+esc(p.title)+' — تكرر '+p.count+' مرات هذا الأسبوع</h4>'+
+        (p.example?'<p class="muted">مثال من جملك المسجلة: <span class="en" dir="ltr">'+esc(p.example)+'</span></p>':'')+
+        '<p>💡 '+esc(p.fix)+'</p>'+
+        '<p><b>تدريب قصير — قل كل جملة بصوت عالٍ:</b></p>'+
+        p.drill.map(function(s,i){
+          return '<div class="esp40-drill"><span class="en" dir="ltr">'+esc(s)+'</span><br>'+
+            '<button class="ghost" onclick="esp40DrillSay(\''+p.id+'\','+i+')">🔊 اسمعها</button> '+
+            '<button class="alt" onclick="esp40DrillSelf(\''+p.id+'\','+i+')">✅ قلتها بصوتي</button></div>';
+        }).join('')+'</div>';
+    }).join('');
+  }
+  $app.innerHTML='<button class="alt" onclick="goHome()">⬅ الرئيسية</button>'+
+    '<h2>🎙️ دقائق كلامي + إصلاح أخطائي</h2>'+
+    '<p class="esp40-honest">ℹ️ '+esc(HONESTY)+'</p>'+
+    '<div class="card esp40-entry"><h3>اليوم: '+fmtMin(t.total)+' من '+t.goalDayMin+' دقيقة كلام فعلي</h3>'+
+    '<div class="prog"><div style="width:'+pctDay+'%"></div></div>'+
+    '<p>🎙️ مؤكد بالميكروفون: '+fmtMin(t.mic)+' دقيقة ('+t.micN+' جملة) · '+
+    '🪞 مؤكد ذاتيًا بالتظليل/التكرار: '+fmtMin(t.self)+' دقيقة ('+t.selfN+' تأكيدًا)</p>'+
+    '<p class="muted">'+esc(MEASURE)+'</p>'+
+    '<p>هدفك اليومي: '+[5,10,15,20].map(function(m){
+      return '<button class="'+(t.goalDayMin===m?'big':'alt')+'" onclick="esp40SetGoal('+m+')">'+m+' د</button>';
+    }).join(' ')+'</p></div>'+
+    '<div class="card"><h3>آخر ٧ أيام: '+fmtMin(w.total)+' من '+w.goalWeekMin+' دقيقة</h3>'+
+    '<div class="prog"><div style="width:'+pctWeek+'%"></div></div>'+
+    '<div class="esp40-bars">'+bars+'</div>'+
+    '<p class="muted">🎙️ ميكروفون '+fmtMin(w.mic)+' دقيقة · 🪞 ذاتي '+fmtMin(w.self)+
+    ' دقيقة. الهدف الأسبوعي على ٥ أيام كلام ويومي راحة — يوم بلا كلام مش فشل ولا ذنب، ارجع بكرة.</p></div>'+
+    '<div class="card"><h3>🛠️ إصلاح أخطائي هذا الأسبوع</h3>'+repair+
+    '<p class="muted">سجل الأخطاء على جهازك فقط: كلمات ناقصة من جمل التطبيق نفسها، بلا نص حر منك وبلا صوت محفوظ، '+
+    'سقف '+ERR_CAP+' سجل و'+ERR_DAYS+' يومًا ثم يُحذف الأقدم. يدخل نسختك الاحتياطية/نقل تقدمك إن صدّرتها بنفسك.</p>'+
+    '<button class="alt" onclick="esp40ClearErrors()">🧹 مسح سجل أخطائي</button></div>';
+  scrollTop();
+};
+
+/* للاختبارات الآلية */
+window.esp40={
+  key:KEY,errKey:ERR_KEY,load:load,save:save,loadErr:loadErr,saveErr:saveErr,
+  creditMic:creditMic,creditSelf:creditSelf,creditMicCalc:creditMicCalc,
+  creditShadowCalc:creditShadowCalc,todayTotals:todayTotals,weekTotals:weekTotals,
+  logError:logError,classifyError:classifyError,topPatterns:topPatterns,
+  analyzeSpeechError:analyzeSpeechError,entryHTML:entryHTML,
+  honesty:HONESTY,measure:MEASURE,neverExport:NEVER_EXPORT.slice(),data:DATA
 };
 })();
 
