@@ -4,8 +4,12 @@
 // المعالج أدناه يعرض نفس عنوان/نص التذكير الحالي، والضغط يفتح التطبيق.
 // طلبات Gemini والمحتوى الحي (قاموس/BBC/YouTube) لا تُخزَّن في عامل الخدمة أبدًا — تمر مباشرة للشبكة.
 // v35: وحدة تعمّق اختيارية «سلامة C1» داخل index.html نفسه — لا أصول جديدة.
+// v36: صوت طبيعي (ذكاء اصطناعي) — ١٤ ملف sprite في audio/ تُجلب عند الحاجة
+// وتُكاش في كاش صوت مستقل esp-audio-v1 محمي من حذف تحديثات التطبيق،
+// فتعمل دون اتصال بعد أول جلب. غياب ملف (نشر مرحلي) = بديل فوري في التطبيق.
 // (v33: آخر نسخة ناجحة من المحتوى الحي تُحفظ نصيًا في localStorage على الجهاز وحده بوسم تاريخ، لا هنا.)
-var CACHE = 'esp-pwa-v35';
+var CACHE = 'esp-pwa-v36';
+var AUDIO_CACHE = 'esp-audio-v1';
 var CORE = [
   './',
   './index.html',
@@ -27,7 +31,7 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.map(function (k) { return k === CACHE ? null : caches.delete(k); }));
+      return Promise.all(keys.map(function (k) { return (k === CACHE || k === AUDIO_CACHE) ? null : caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
 });
@@ -48,6 +52,24 @@ self.addEventListener('fetch', function (e) {
         return res;
       }).catch(function () {
         return caches.match('./index.html', { ignoreSearch: true });
+      })
+    );
+    return;
+  }
+
+  // ملفات الصوت المولّد (v36): كاش صوت مستقل، كاش-أولًا بلا إعادة جلب —
+  // الملف بالهاش/الاسم ثابت المحتوى، وغيابه (نشر مرحلي) يرجع 404 فيسقط
+  // التطبيق للبديل الحالي فورًا
+  if (url.pathname.indexOf('/audio/') !== -1 && url.pathname.slice(-4) === '.mp3') {
+    e.respondWith(
+      caches.open(AUDIO_CACHE).then(function (c) {
+        return c.match(req).then(function (hit) {
+          if (hit) return hit;
+          return fetch(req).then(function (res) {
+            if (res && res.ok) c.put(req, res.clone());
+            return res;
+          });
+        });
       })
     );
     return;
