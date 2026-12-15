@@ -212,6 +212,20 @@ input[type=range]{width:100%;accent-color:var(--navy);height:38px;cursor:pointer
 #app .esp42-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 #app .esp42-actions button{flex:1 1 140px}
 </style>
+<style>
+/* ===== v44: سلّم التلميح + ختام الجلسة الثلاثي ===== */
+#app .card.esp44-entry{border:2px solid #7C3AED;background:#F5F3FF}
+#app .card.esp44-hint{border:2px dashed #7C3AED;background:#F5F3FF}
+#app .card.esp44-close{border:2px solid #0A2E4F;background:#EEF4FA}
+#app .card.esp44-note{border:1px solid #D9A62E;background:#FFF7E6;color:#5C4300}
+#app .esp44-honest{background:#FFF7E6;border:1px solid #D9A62E;border-radius:12px;padding:10px 12px;margin:10px 0;text-align:right;font-size:14px;line-height:1.8;color:#5C4300}
+#app .esp44-hint-text{background:#fff;border:1px solid #7C3AED;border-radius:12px;padding:10px 12px;line-height:1.9;color:#0A2E4F}
+#app .esp44-warn{color:#5C4300;line-height:1.8}
+#app .esp44-fixes{margin:6px 0 10px;padding-inline-start:22px;line-height:2;color:#0A2E4F}
+#app .esp44-fixes li{overflow-wrap:anywhere}
+#app .esp44-fixes li{text-align:left;direction:ltr}
+#app .esp44-fix-en{font-weight:600}
+</style>
 </head>
 <body>
 <header>
@@ -7935,6 +7949,420 @@ window.esp42Save=function(rank){
 window.esp42={data:DATA,load:load,summary:summary,nextUnchecked:nextUnchecked,
   honesty:HONESTY,source:SOURCE,available:AVAILABLE,dailyCap:DAILY_CAP};
 window.esp43=window.esp42;
+})();
+
+</script>
+<script>
+/* ===== v44: سلّم التلميح + ختام الجلسة الثلاثي (اعتماد المالك 2026-12-15) =====
+   فكرة رادار 2026-12-15 (١+٢) بتطبيق أصلي فوق الموجود: محادثات تمثيل
+   الأدوار القائمة، محادثة B1 في مسار المحادثة v39، ومحاكاة مقابلة
+   السلامة v41. (أ) سلّم تلميح متدرج قبل الرد: أول كلمتين ← نصف الجملة
+   ← الجملة كاملة، يُسجَّل أعلى مستوى وصلت له في كل خطوة، والإجابة بعد
+   تلميح كامل لا تُحتسب إتقانًا (مصرّح على الشاشة) ويُسجَّل الموقف
+   لإعادته لاحقًا ويدخل سجل أخطاء v40. (ب) ختام جلسة ثلاثي في نهاية كل
+   محادثة/محاكاة: ما نجح / ٣ تصحيحات فقط (من جلسة اليوم وسجل أخطائك
+   الفعلي على جهازك) / خطوة تالية واحدة، وزر «راجع كلمات الجلسة» يدخل
+   جمل الجلسة القوية في مراجعتك المتباعدة القائمة. قواعد محلية شفافة،
+   لا ادعاء تشخيص ذكاء ولا درجة ولا وعد إتقان، ولا أثر في بوابات العبور
+   أو الشهادات. تقدم محلي esp20_hint_close يدخل التصدير/المزامنة؛ مفتاح
+   Gemini وبيانات القفل خارج التصدير دائمًا. لا صوت جديد. طبقة التفاف فقط. */
+(function(){
+'use strict';
+var $app=document.getElementById('app');
+if(!$app) return;
+var KEY='esp20_hint_close';
+var ERR_KEY='esp17_error_log';
+var NEVER_EXPORT=['esp2_gemini','esp_lock_v2','esp_lock_hash_v1','esp_lock_guard_v1',
+  'esp_lock_unlocked_v1','esp_lock_attempts_v1','esp_lock_wait_until_v1'];
+var HONESTY='سلّم التلميح وختام الجلسة قواعد محلية شفافة على جهازك: لا تشخيص ذكاء اصطناعي ولا درجة ولا وعد إتقان. إجابة بعد تلميح كامل لا تُحتسب إتقانًا، ويُعاد لك الموقف لاحقًا. لا أثر في بوابات العبور أو الشهادات.';
+
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function note(t){ try{ if(typeof toast==='function') toast(t); }catch(e){} }
+function scrollTop(){ try{ window.scrollTo(0,0); }catch(e){} }
+
+/* ---------- سلّم التلميح: أول كلمتين ← النصف ← الكاملة ---------- */
+function hintText(sentence,level){
+  var words=String(sentence||'').trim().split(/\s+/).filter(Boolean);
+  if(!words.length||level<=0) return '';
+  if(level>=3) return words.join(' ');
+  var n=level===1?Math.min(2,words.length):Math.ceil(words.length/2);
+  if(n>=words.length) n=words.length-1;
+  return words.slice(0,Math.max(1,n)).join(' ')+' …';
+}
+function hintLabel(level){
+  return level===1?'أول كلمتين':level===2?'نصف الجملة':level>=3?'الجملة كاملة':'بلا تلميح';
+}
+
+/* ---------- التخزين المحلي + التصدير/المزامنة ---------- */
+function defaults(){ return {sessions:[],replay:[],totals:{hints:0,fullHints:0,closes:0,reviewed:0}}; }
+function load(){
+  var d=defaults();
+  try{
+    var o=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(o&&typeof o==='object'){
+      if(Array.isArray(o.sessions)) d.sessions=o.sessions.filter(function(s){
+        return s&&typeof s==='object'&&typeof s.kind==='string';
+      }).slice(-50);
+      if(Array.isArray(o.replay)) d.replay=o.replay.filter(function(r){
+        return r&&typeof r==='object'&&typeof r.kind==='string'&&typeof r.en==='string';
+      }).slice(-100);
+      if(o.totals&&typeof o.totals==='object'){
+        ['hints','fullHints','closes','reviewed'].forEach(function(k){
+          d.totals[k]=Math.max(0,+o.totals[k]||0);
+        });
+      }
+    }
+  }catch(e){}
+  return d;
+}
+function save(p){
+  try{
+    p.sessions=(p.sessions||[]).slice(-50);
+    p.replay=(p.replay||[]).slice(-100);
+    localStorage.setItem(KEY,JSON.stringify(p));
+  }catch(e){}
+  return p;
+}
+try{
+  if(typeof SYNC_KEYS!=='undefined'&&Array.isArray(SYNC_KEYS)){
+    for(var i=SYNC_KEYS.length-1;i>=0;i--){
+      if(NEVER_EXPORT.indexOf(SYNC_KEYS[i])>=0) SYNC_KEYS.splice(i,1);
+    }
+    if(SYNC_KEYS.indexOf(KEY)<0) SYNC_KEYS.push(KEY);
+  }
+}catch(e){}
+
+/* تصحيحات سجل الأخطاء الفعلي (v40) — أحدث أولًا، بلا تكرار */
+function errorLogTargets(){
+  var out=[], seen={};
+  try{
+    var o=JSON.parse(localStorage.getItem(ERR_KEY)||'null');
+    if(Array.isArray(o)){
+      for(var i=o.length-1;i>=0;i--){
+        var t=o[i]&&typeof o[i].target==='string'?o[i].target.trim():'';
+        if(t&&!seen[t]){ seen[t]=true; out.push(t); }
+      }
+    }
+  }catch(e){}
+  return out;
+}
+
+/* ---------- جلسة حالية ---------- */
+var cur=null, lastClose=null, replayJump=null, pendingFullNote=false;
+function goodOf(step){
+  if(!step||!Array.isArray(step.choices)) return null;
+  return step.choices.filter(function(c){return c&&c.good;})[0]||null;
+}
+function startSession(kind,title,sec,steps,extra){
+  cur={id:kind+'-'+Date.now(),kind:kind,title:title||'',sec:sec||'',step:0,
+    total:steps.length,extra:extra||{},
+    steps:steps.map(function(s){ var g=goodOf(s); return {en:g?g.en:'',ar:g?(g.ar||''):''}; }),
+    hints:{},results:{},corrections:[],finalized:false,reviewed:false,started:Date.now()};
+  return cur;
+}
+function curStep(){ return cur?cur.steps[cur.step]:null; }
+function hintLevel(){ return cur?(+cur.hints[cur.step]||0):0; }
+
+function inject(html,mark){
+  try{
+    if($app.querySelector&&$app.querySelector('[data-esp44="'+mark+'"]')) return;
+    if($app.insertAdjacentHTML) $app.insertAdjacentHTML('beforeend',html);
+  }catch(e){}
+}
+function hintHTML(){
+  var st=curStep(); if(!st||!st.en) return '';
+  var lv=hintLevel();
+  return '<div class="card esp44-hint" data-esp44="hint">'+
+    '<h3>💡 سلّم التلميح — لو تجمّدت قبل الكلام</h3>'+
+    '<p class="muted">تلميح متدرج يكسر التجمّد دون أن يسرق إنتاجك: أول كلمتين ← نصف الجملة ← الجملة كاملة. '+
+    'يُسجَّل مستوى التلميح، وإجابة بعد تلميح كامل <b>لا تُحتسب إتقانًا</b> ويُعاد لك هذا الموقف لاحقًا.</p>'+
+    (lv>0?'<p class="esp44-hint-text"><span class="muted">تلميحك ('+hintLabel(lv)+'):</span><br>'+
+      '<span class="en" dir="ltr"><b>'+esc(hintText(st.en,lv))+'</b></span></p>':'')+
+    (lv<3?'<button class="alt" onclick="esp44Hint()">💡 '+(lv===0?'أرني أول كلمتين':lv===1?'أرني نصف الجملة':'أرني الجملة كاملة')+'</button>'
+         :'<p class="esp44-warn">⚠️ وصلت للتلميح الكامل — قل الجملة بصوتك الآن، وسنعيد لك هذا الموقف لاحقًا بلا تلميح كامل.</p>')+
+    '</div>';
+}
+function injectHint(){
+  if(!cur||cur.finalized) return;
+  if(cur.results[cur.step]) return; /* أجاب خلاص في هذه الخطوة */
+  inject(hintHTML(),'hint');
+}
+window.esp44Hint=function(){
+  if(!cur||cur.finalized||cur.results[cur.step]) return 0;
+  var st=curStep(); if(!st||!st.en) return 0;
+  var lv=Math.min(3,hintLevel()+1);
+  if(lv===hintLevel()) return lv;
+  cur.hints[cur.step]=lv;
+  var p=load(); p.totals.hints++;
+  if(lv===3){
+    p.totals.fullHints++;
+    /* موقف للإعادة + سجل أخطاء v40 (مرة واحدة لكل خطوة) */
+    var exists=p.replay.some(function(r){
+      return r.kind===cur.kind&&r.step===cur.step&&r.en===st.en&&
+        String(r.extra||'')===String(cur.extra.id||'');
+    });
+    if(!exists) p.replay.push({kind:cur.kind,title:cur.title,sec:cur.sec,
+      step:cur.step,en:st.en,ar:st.ar,extra:cur.extra.id||'',ts:Date.now()});
+    try{
+      if(window.esp40&&typeof esp40.logError==='function')
+        esp40.logError('hint-full',st.en,[],cur.sec||'');
+    }catch(e){}
+  }
+  save(p);
+  /* إعادة رسم بطاقة التلميح في مكانها إن أمكن، وإلا إلحاق نسخة محدّثة */
+  try{
+    var el=$app.querySelector&&$app.querySelector('[data-esp44="hint"]');
+    if(el&&typeof el.outerHTML==='string'){ el.outerHTML=hintHTML(); return lv; }
+  }catch(e){}
+  inject(hintHTML(),'hint2');
+  return lv;
+};
+
+/* تسجيل نتيجة اختيار قبل/بعد تنفيذ الأصل */
+function recordChoice(good){
+  if(!cur||cur.finalized) return;
+  var st=curStep(); if(!st) return;
+  var lv=hintLevel();
+  var prev=cur.results[cur.step];
+  /* أول محاولة فقط تُحتسب (محاكاة المقابلة تسمح بإعادة المحاولة) */
+  if(prev) return;
+  cur.results[cur.step]={good:!!good,hint:lv,mastery:!!good&&lv<3};
+  if(!good||lv===3){
+    if(st.en&&cur.corrections.indexOf(st.en)<0) cur.corrections.push(st.en);
+  }
+  if(good&&lv<3){
+    /* نجاح بلا تلميح كامل يغلق إعادة هذا الموقف إن كانت مسجلة */
+    var p=load(), before=p.replay.length;
+    p.replay=p.replay.filter(function(r){
+      return !(r.kind===cur.kind&&r.step===cur.step&&r.en===st.en&&
+        String(r.extra||'')===String(cur.extra.id||''));
+    });
+    if(p.replay.length!==before) save(p);
+  }
+  if(lv===3) pendingFullNote=true; /* يُحقن بعد إعادة رسم الأصل حتى لا يُمسح */
+}
+
+function injectFullNote(){
+  if(!pendingFullNote) return;
+  pendingFullNote=false;
+  inject('<div class="card esp44-note" data-esp44="fullnote">'+
+    '<p>💡 أجبت بعد تلميح كامل — <b>لا تُحتسب هذه إتقانًا</b> بصدق القياس، '+
+    'وسُجّل الموقف لإعادته لاحقًا. قل الجملة بصوتك مرة وحدك الآن لتثبيتها.</p></div>','fullnote');
+}
+
+/* ---------- ختام الجلسة الثلاثي ---------- */
+function buildClose(){
+  if(!cur) return null;
+  var total=cur.total, answered=Object.keys(cur.results).length;
+  var mastery=0, good=0, full=0;
+  Object.keys(cur.results).forEach(function(k){
+    var r=cur.results[k];
+    if(r.good) good++;
+    if(r.mastery) mastery++;
+    if(r.hint===3) full++;
+  });
+  /* ٣ تصحيحات فقط: جلسة اليوم أولًا ثم سجل أخطائك الفعلي */
+  var fixes=[], seen={};
+  cur.corrections.concat(errorLogTargets()).forEach(function(t){
+    if(t&&!seen[t]&&fixes.length<3){ seen[t]=true; fixes.push(t); }
+  });
+  var p=load();
+  var pending=p.replay.length;
+  var next;
+  if(pending>0) next='أعد موقفًا واحدًا احتجت فيه تلميحًا كاملًا — بلا تلميح كامل هذه المرة.';
+  else if(fixes.length) next='راجع كلمات هذه الجلسة في مراجعتك المتباعدة، ثم ظلّل جملة التصحيح الأولى بصوتك.';
+  else next='ظلّل أسطر هذه المحادثة بصوتك مرة واحدة لتثبيت ما نجح.';
+  return {kind:cur.kind,title:cur.title,sec:cur.sec,total:total,answered:answered,
+    good:good,mastery:mastery,fullHints:full,fixes:fixes,next:next,
+    pendingReplay:pending,words:cur.steps.filter(function(s){return s.en;})};
+}
+function closeHTML(c){
+  if(!c) return '';
+  var success=c.mastery>0
+    ?'ردود قوية بلا تلميح كامل: <b>'+c.mastery+' من '+c.total+'</b>'+
+      (c.fullHints?' (و'+c.fullHints+' بعد تلميح كامل لا تُحتسب إتقانًا)':'')
+    :'لا رد قويًا بلا تلميح كامل بعد في هذه الجلسة — وهذا قياس صادق لا حكم عليك؛ الإعادة القادمة هي التقدم.';
+  return '<div class="card esp44-close" data-esp44="close">'+
+    '<h3>🧭 ختام الجلسة الثلاثي</h3>'+
+    '<p class="esp44-honest">ℹ️ '+esc(HONESTY)+'</p>'+
+    '<p><b>✅ ما نجح:</b> '+success+'</p>'+
+    '<p><b>🛠️ ٣ تصحيحات فقط:</b></p>'+
+    (c.fixes.length
+      ?'<ol class="esp44-fixes">'+c.fixes.map(function(f){
+          return '<li dir="ltr"><span class="esp44-fix-en">'+esc(f)+'</span></li>'; }).join('')+'</ol>'
+      :'<p class="muted">لا تصحيحات مسجلة من هذه الجلسة ولا من سجل أخطائك — أحسنت، واصل التظليل.</p>')+
+    '<p><b>👣 خطوتك التالية الواحدة:</b> '+esc(c.next)+'</p>'+
+    '<button class="big" onclick="esp44ReviewWords()">🔁 راجع كلمات الجلسة</button> '+
+    (c.pendingReplay>0?'<button class="alt" onclick="esp44Replay()">↻ أعد موقف التلميح الكامل ('+c.pendingReplay+')</button>':'')+
+    '</div>';
+}
+function finalizeAndInjectClose(){
+  if(!cur) return;
+  if(!cur.finalized){
+    cur.finalized=true;
+    lastClose=buildClose();
+    var p=load();
+    p.totals.closes++;
+    p.sessions.push({ts:Date.now(),kind:cur.kind,title:cur.title,total:cur.total,
+      good:lastClose.good,mastery:lastClose.mastery,fullHints:lastClose.fullHints,
+      fixes:lastClose.fixes});
+    save(p);
+    lastClose.pendingReplay=load().replay.length;
+  }
+  inject(closeHTML(lastClose),'close');
+}
+window.esp44ReviewWords=function(){
+  var c=lastClose||buildClose();
+  if(!c||!c.words.length){ note('لا جمل جلسة لإدخالها المراجعة بعد'); return 0; }
+  var n=0;
+  c.words.forEach(function(w){
+    try{ if(typeof srsAdd==='function'){ srsAdd(w.en,w.ar||'',c.sec||'conversation'); n++; } }catch(e){}
+  });
+  var p=load(); p.totals.reviewed+=n; save(p);
+  note('🔁 دخلت '+n+' جملة من جلسة اليوم في مراجعتك المتباعدة');
+  return n;
+};
+window.esp44Replay=function(){
+  var p=load(), r=p.replay[0];
+  if(!r){ note('لا مواقف مسجلة للإعادة — أحسنت'); return false; }
+  replayJump=r;
+  try{
+    if(r.kind==='rp'&&typeof goRoleplay==='function'){
+      var parts=String(r.extra||'').split(':');
+      goRoleplay(parts[0]||r.sec||'safety',+(parts[1]||0));
+      /* قفزة لخطوة الموقف نفسه في تمثيل الأدوار */
+      if(typeof rpState!=='undefined'&&rpState&&cur){
+        rpState.step=Math.min(r.step,rpState.sc.steps.length-1);
+        rpState.phase='choose'; rpState.lastChoice=null;
+        cur.step=rpState.step;
+        if(typeof renderRP==='function') renderRP();
+        injectHint();
+      }
+      note('↻ هذا هو الموقف الذي احتجت فيه تلميحًا كاملًا — جرّب بلا تلميح كامل');
+      return true;
+    }
+    if(r.kind==='conv39'&&typeof esp39Conv==='function'){
+      esp39Conv();
+      note('↻ أعدنا المحادثة من أولها لتصل لموقف التلميح الكامل (خطوة '+(r.step+1)+') بلا تلميح كامل');
+      return true;
+    }
+    if(r.kind==='sim41'&&typeof esp41Sim==='function'){
+      esp41Sim();
+      note('↻ أعدنا المحاكاة من أولها لتصل لسؤال التلميح الكامل (سؤال '+(r.step+1)+') بلا تلميح كامل');
+      return true;
+    }
+  }catch(e){}
+  note('تعذّرت إعادة الموقف الآن — افتح المحادثة من مكانها المعتاد');
+  return false;
+};
+
+/* ---------- بطاقة رئيسية مدمجة: مواقف للإعادة ---------- */
+function entryHTML(){
+  var p=load(), n=p.replay.length, last=p.sessions[p.sessions.length-1];
+  return '<div class="card esp44-entry" data-esp44="entry">'+
+    '<h3>💡 سلّم التلميح + ختام الجلسة</h3>'+
+    '<p class="muted">في كل محادثة ومحاكاة: تلميح متدرج لو تجمّدت (أول كلمتين ← النصف ← الكاملة)، '+
+    'وختام ثلاثي في النهاية: ما نجح / ٣ تصحيحات فقط / خطوة تالية واحدة.</p>'+
+    '<p class="esp44-honest">ℹ️ '+esc(HONESTY)+'</p>'+
+    '<p>'+(n?'↻ مواقف تنتظر إعادتك بلا تلميح كامل: <b>'+n+'</b>':'✅ لا مواقف تنتظر إعادة')+
+    (last?' · آخر ختام: ردود قوية بلا تلميح كامل '+last.mastery+' من '+last.total:'')+'</p>'+
+    (n?'<button class="big" onclick="esp44Replay()">↻ أعد أول موقف</button>':'')+
+    '</div>';
+}
+
+/* ---------- التفاف الدوال القائمة ---------- */
+function wrap(name,before,after){
+  try{
+    var orig=window[name]||eval(name);
+    if(typeof orig!=='function'||orig.__esp44) return;
+    var wrapped=function(){
+      if(before) before.apply(null,arguments);
+      var r=orig.apply(this,arguments);
+      if(after) after.apply(null,arguments);
+      return r;
+    };
+    wrapped.__esp44=true;
+    window[name]=wrapped;
+    try{ eval(name+'=wrapped'); }catch(e){}
+  }catch(e){}
+}
+/* تمثيل الأدوار القائم */
+wrap('goRoleplay',null,function(sec,idx){
+  try{
+    if(typeof rpState!=='undefined'&&rpState&&rpState.sc){
+      startSession('rp',rpState.sc.title||'محادثة',sec,rpState.sc.steps,
+        {id:sec+':'+idx});
+      injectHint();
+    }
+  }catch(e){}
+});
+wrap('renderRP',null,function(){
+  try{
+    if(cur&&cur.kind==='rp'&&typeof rpState!=='undefined'&&rpState){
+      cur.step=rpState.step;
+      if(rpState.phase==='choose') injectHint();
+    }
+  }catch(e){}
+});
+wrap('rpChoose',function(i){
+  try{
+    var step=rpState.sc.steps[rpState.step];
+    recordChoice(!!(step.choices[i]&&step.choices[i].good));
+  }catch(e){}
+},function(){ injectFullNote(); });
+wrap('rpFinish',null,function(){ finalizeAndInjectClose(); });
+/* محادثة B1 في مسار المحادثة v39 */
+wrap('esp39Conv',null,function(){
+  try{
+    var steps=window.esp39.data.demo.steps;
+    startSession('conv39',window.esp39.data.demo.titleAr||'محادثة B1','safety',steps,{id:'b1'});
+    injectHint();
+  }catch(e){}
+});
+wrap('esp39Choose',function(i){
+  try{
+    if(cur&&cur.kind==='conv39'){
+      var step=window.esp39.data.demo.steps[cur.step];
+      recordChoice(!!(step.choices[i]&&step.choices[i].good));
+    }
+  }catch(e){}
+},function(){ injectFullNote(); });
+wrap('esp39ConvNext',null,function(){
+  if(cur&&cur.kind==='conv39'){ cur.step=Math.min(cur.step+1,cur.total-1); injectHint(); }
+});
+wrap('esp39ConvDone',null,function(){
+  if(cur&&cur.kind==='conv39') finalizeAndInjectClose();
+});
+/* محاكاة مقابلة السلامة v41 */
+wrap('esp41Sim',null,function(){
+  try{
+    var steps=window.esp41.data.sim.steps;
+    startSession('sim41',window.esp41.data.sim.titleAr||'محاكاة مقابلة','safety',steps,{id:'sim'});
+    injectHint();
+  }catch(e){}
+});
+wrap('esp41Choose',function(i){
+  try{
+    if(cur&&cur.kind==='sim41'){
+      var step=window.esp41.data.sim.steps[cur.step];
+      recordChoice(!!(step.choices[i]&&step.choices[i].good));
+    }
+  }catch(e){}
+},function(){ injectFullNote(); });
+wrap('esp41Next',null,function(){
+  if(cur&&cur.kind==='sim41'){ cur.step=Math.min(cur.step+1,cur.total-1); injectHint(); }
+});
+wrap('esp41Free',null,function(){
+  if(cur&&cur.kind==='sim41') finalizeAndInjectClose();
+});
+/* بطاقة الرئيسية */
+wrap('goHome',null,function(){ inject(entryHTML(),'entry'); });
+
+/* للاختبارات الآلية */
+window.esp44={key:KEY,load:load,save:save,hintText:hintText,hintLabel:hintLabel,
+  entryHTML:entryHTML,closeHTML:closeHTML,buildClose:buildClose,
+  current:function(){return cur;},lastClose:function(){return lastClose;},
+  honesty:HONESTY,neverExport:NEVER_EXPORT.slice()};
 })();
 
 </script>
