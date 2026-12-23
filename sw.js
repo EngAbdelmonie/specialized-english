@@ -1,4 +1,4 @@
-// Service Worker — إنجليزي تخصصي (نسخة عبدالمنعم الشخصية)
+// Service Worker — MihnaSpeak — مهنتي تتكلم
 // PWA: تخزين هيكل التطبيق للعمل دون اتصال + إشعارات التذكير عبر registration.showNotification.
 // v26: إشعارات دفع (Web Push) من عامل المالك الخاص تصل حتى والمتصفح مغلق —
 // المعالج أدناه يعرض نفس عنوان/نص التذكير الحالي، والضغط يفتح التطبيق.
@@ -56,7 +56,7 @@
 // v37: وحدتا تعمّق اختياريتان «سلامة C2» + «أعمال C1» داخل index.html،
 // وصوتهما الطبيعي في sprite إضافية (audio/sprite-14...) بنفس كاش الصوت.
 // (v33: آخر نسخة ناجحة من المحتوى الحي تُحفظ نصيًا في localStorage على الجهاز وحده بوسم تاريخ، لا هنا.)
-var CACHE = 'esp-pwa-v63';
+var CACHE = 'esp-pwa-v64';
 var AUDIO_CACHE = 'esp-audio-v1';
 var CORE = [
   './',
@@ -158,7 +158,7 @@ self.addEventListener('notificationclick', function (e) {
 
 // إشعار دفع وارد من عامل المالك الخاص (v26) — نفس عنوان/نص التذكير الحالي
 self.addEventListener('push', function (e) {
-  var title = '🎧 إنجليزي تخصصي — مراقبك يناديك';
+  var title = '🎧 MihnaSpeak — مراقبك يناديك';
   var body = 'وقت جلستك القصيرة: افتح خطة اليوم، أكمل تحدي اليوم، وحافظ على سلسلتك 🔥';
   try {
     if (e.data) {
