@@ -12315,5 +12315,118 @@ button{min-width:40px}
  setTimeout(hub,300);setTimeout(hub,1200);
 })();
 </script>
+<!-- v74 real-service fix layer: guest trial, working local reminder, real df audio speed, rp from real saved phrases, cw counter honesty -->
+<script>
+(function(){
+'use strict';
+/* 1) Guest trial on first-visit setup gate only (no password exists yet) */
+function addGuest(){
+  var gate=document.getElementById('lockGate');
+  if(!gate)return; if(gate.style.display==='none'){var g=document.getElementById('rs-guest');if(g)g.remove();return;} if(document.getElementById('rs-guest'))return;
+  if(!/احفظ وافتح/.test(gate.textContent))return; /* setup screen only, never bypass an existing lock */
+  var b=document.createElement('button');b.id='rs-guest';b.type='button';
+  b.textContent='جرّب كضيف أولًا — بلا كلمة سر';
+  b.style.cssText='background:transparent;color:#ffc21f;border:2px solid #ffc21f;margin-top:10px';
+  b.onclick=function(){
+    gate.style.display='none';
+    try{sessionStorage.setItem('mihna-guest','1');}catch(e){}
+    var n=document.createElement('div');n.id='rs-guest-note';
+    n.textContent='وضع ضيف: جرّب كل شيء الآن، وتقدمك محفوظ على هذا الجهاز فقط. لحمايته بكلمة سر أعد فتح التطبيق وأنشئها.';
+    n.style.cssText='position:sticky;top:0;z-index:9998;background:#FFF7E0;color:#5C4700;padding:10px 14px;font-size:14px;line-height:1.7;text-align:center;border-bottom:2px solid #E8A90C';
+    document.body.insertBefore(n,document.body.firstChild);
+  };
+  var box=gate.querySelector('.box')||gate;box.appendChild(b);
+}
+/* 2) Push card: replace disabled facade button with a working local reminder */
+function fixPush(){
+  var card=document.getElementById('pushCard');
+  if(!card||card.dataset.rsFixed)return;
+  var dis=card.querySelector('button[disabled]');
+  if(!dis)return;
+  card.dataset.rsFixed='1';
+  card.querySelector('h3').textContent='🔔 تذكير داخل التطبيق (يعمل الآن)';
+  var p=card.querySelector('p');
+  if(p)p.textContent='جرّب إشعارًا حقيقيًا من متصفحك الآن، والتذكير اليومي يعمل أثناء فتح التطبيق في موعديك. الإشعار والتطبيق مغلق تمامًا يحتاج خادم دفع لم يُنشر بعد، فلا نعرض زرًا له حتى يعمل.';
+  dis.disabled=false;dis.textContent='🔔 جرّب إشعارًا الآن';
+  dis.onclick=function(){
+    function show(){
+      try{new Notification('مهنتي تتكلم — MihnaSpeak',{body:'ده إشعار تجريبي حقيقي من تطبيقك. جلستك القصيرة النهاردة مستنياك.'});}
+      catch(e){alert('مهنتي تتكلم: ده تذكير تجريبي — جلستك القصيرة النهاردة مستنياك.');}
+    }
+    if(!('Notification' in window)){alert('متصفحك لا يدعم الإشعارات، والتذكير داخل التطبيق يعمل أثناء فتحه.');return;}
+    if(Notification.permission==='granted')show();
+    else Notification.requestPermission().then(function(r){if(r==='granted')show();else alert('لم يُمنح إذن الإشعارات — فعّله من إعدادات المتصفح لو حابب.');});
+  };
+}
+/* 3) Difficulty feedback: real audio at the adjusted speed */
+function fixDf(){
+  var sec=document.getElementById('df-section');
+  if(!sec||document.getElementById('rs-df-listen'))return;
+  var scene=document.getElementById('df-scene');if(!scene)return;
+  var b=document.createElement('button');b.id='rs-df-listen';b.type='button';b.className='df-big';
+  b.textContent='🔊 اسمع المشهد بالسرعة المضبوطة';
+  b.onclick=function(){
+    var speed=1;try{var s=JSON.parse(localStorage.getItem('mihna-difficulty-feedback-v1')||'null');if(s&&typeof s.speed==='number')speed=s.speed;}catch(e){}
+    var rate=[0.75,1,1.15][speed]||1;
+    var lines=[].map.call(sec.querySelectorAll('.df-sent'),function(e){return e.textContent;});
+    if(!('speechSynthesis' in window)){alert('متصفحك لا يدعم النطق الصوتي هنا.');return;}
+    speechSynthesis.cancel();
+    lines.forEach(function(t){var u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=rate;speechSynthesis.speak(u);});
+  };
+  scene.appendChild(b);
+  var note=sec.querySelector('.df-note');
+  if(note)note.textContent=note.textContent.replace('السرعة والتلميح وإخفاء النص هنا إعدادات معروضة للتجربة، والصوت الحقيقي في التطبيق.','زر «اسمع المشهد» ينطق بالسرعة المضبوطة فعلًا، والتلميح وإخفاء النص يطبقان على المشهد هنا.');
+}
+/* 4) Ready phrases: generate from the learner's real saved/due phrases when they exist */
+function phraseText(item){
+  if(!item)return null;
+  if(typeof item==='string')return item;
+  var vals=Object.keys(item).map(function(k){return item[k];}).filter(function(v){return typeof v==='string'&&v.length>2;});
+  var en=vals.filter(function(v){return /[A-Za-z]{3}/.test(v);}).sort(function(a,b){return b.length-a.length;})[0];
+  var ar=vals.filter(function(v){return /[\u0600-\u06FF]/.test(v);}).sort(function(a,b){return b.length-a.length;})[0];
+  if(!en)return null;
+  return en+(ar?' — '+ar:'');
+}
+function fixRp(){
+  var sec=document.getElementById('rp-section');
+  if(!sec||document.getElementById('rs-rp-real'))return;
+  var card=sec.querySelector('.rp-card');if(!card)return;
+  var b=document.createElement('button');b.id='rs-rp-real';b.type='button';b.className='rp-big';
+  b.textContent='ولّد الأمر من عباراتي الحقيقية المحفوظة';
+  var msg=document.createElement('p');msg.id='rs-rp-msg';msg.className='rp-hint';
+  b.onclick=function(){
+    var items=[];
+    try{if(typeof srsDue==='function')items=items.concat(srsDue());}catch(e){}
+    try{if(Array.isArray(mastered))items=items.concat(mastered);}catch(e){}
+    var seen={},phrases=[];
+    items.forEach(function(it){var t=phraseText(it);if(t&&!seen[t]){seen[t]=1;phrases.push(t);}});
+    phrases=phrases.slice(0,8);
+    if(!phrases.length){
+      msg.textContent='لسه ما عندكش عبارات محفوظة أو مستحقة، فالأمر اللي فوق بعبارات تجريبية معلنة. احفظ عبارات من دروسك وارجع هنا وهيتولد من عباراتك انت.';
+      return;
+    }
+    var prompt='أنت شريك محادثة إنجليزية لمهني عربي. تدرّب معي على عباراتي الحقيقية دي من غير ما تعرض القائمة عليّ:\n- '+phrases.join('\n- ')+'\nقواعد: سؤال واحد كل مرة، وأنا أتكلم أكثر منك. صحّح خطأين مهمين على الأكثر في كل رد، بلطف وبعد ما أخلص. وجّه الحديث نحو عباراتي. وفي الخاتمة: عبارات استخدمتها كويس، وتصحيحان، وخطوة جاية واحدة.';
+    var out=document.getElementById('rp-prompt');
+    if(out){out.value=prompt;var wrap=document.getElementById('rp-out');if(wrap)wrap.classList.add('rp-show');out.scrollIntoView({behavior:'smooth'});}
+    msg.textContent='اتولد الأمر من '+phrases.length+' من عباراتك الحقيقية المحفوظة/المستحقة. اقرأه وانسخه بنفسك بعد إقرار الخصوصية فوق.';
+  };
+  card.appendChild(b);card.appendChild(msg);
+}
+/* 5) Close-words counter honesty: it is this drill's counter, not the main speaking-minutes counter */
+function fixCw(){
+  var el=document.getElementById('cw-minutes');
+  if(el&&/دقائق كلامي:/.test(el.textContent))el.textContent=el.textContent.replace('دقائق كلامي:','دقائق هذا التدريب:');
+  var sec=document.getElementById('cw-section');
+  if(sec&&!sec.dataset.rsFixed){sec.dataset.rsFixed='1';
+    sec.querySelectorAll('li,p').forEach(function(n){
+      if(n.textContent.indexOf('تتحسب في عداد «دقائق كلامي»')>=0)n.textContent=n.textContent.replace('تتحسب في عداد «دقائق كلامي»','تتحسب في عداد دقائق هذا التدريب هنا');
+      if(n.textContent.indexOf('اتحسبت دقيقة في عداد دقائق كلامي')>=0)n.textContent=n.textContent.replace('اتحسبت دقيقة في عداد دقائق كلامي','اتحسبت دقيقة في عداد دقائق هذا التدريب');
+    });}
+}
+function run(){addGuest();fixPush();fixDf();fixRp();fixCw();}
+run();
+new MutationObserver(function(){run();}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
