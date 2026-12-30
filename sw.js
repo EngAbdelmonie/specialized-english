@@ -56,7 +56,7 @@
 // v37: وحدتا تعمّق اختياريتان «سلامة C2» + «أعمال C1» داخل index.html،
 // وصوتهما الطبيعي في sprite إضافية (audio/sprite-14...) بنفس كاش الصوت.
 // (v33: آخر نسخة ناجحة من المحتوى الحي تُحفظ نصيًا في localStorage على الجهاز وحده بوسم تاريخ، لا هنا.)
-var CACHE = 'esp-pwa-v75';
+var CACHE = 'esp-pwa-v76';
 var AUDIO_CACHE = 'esp-audio-v1';
 var CORE = [
   './',
